@@ -102,6 +102,12 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .chip:disabled{cursor:default}
 .chip:disabled:not([aria-pressed="true"]):not(.wrong){opacity:.72}
 .chip.wrong{border-color:var(--weak);color:var(--warn-ink);text-decoration:line-through}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 26px;margin-bottom:14px}
+.quick h3{font:600 14px var(--body);margin:0 0 6px}
+.card .quick ol{margin-bottom:10px}
+.quick p,.card .quick-miss{margin:0;color:var(--muted)}
+.quick-miss{max-width:75ch}
+.quick-miss strong{color:var(--ink)}
 .gloss{display:block;columns:2 300px;column-gap:28px}
 .gloss div{break-inside:avoid;margin-bottom:10px}
 .gloss dt{font:600 14px var(--body);white-space:normal}
@@ -257,6 +263,43 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     <p class="sub" id="b-read" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="quick" aria-labelledby="quick-title">
+    <h2 id="quick-title">Quick checks without a pit</h2>
+    <div id="quick-body">
+      <p class="sub">Hand hardness needs a pit wall. Pushing down from the surface packs the snow under your hand, and you only feel the hardest layer. These checks take seconds, so you can repeat them all day and see how the snow changes across the terrain.</p>
+      <div class="quick">
+        <div>
+          <h3>Pole probe</h3>
+          <ol>
+            <li>Turn a ski pole over and push it down handle first, slowly and with steady pressure.</li>
+            <li>Feel for changes: firm snow over soft, a crust that stops the pole, or a sudden drop into loose snow near the ground.</li>
+            <li>Note roughly how deep each change is, then repeat on other aspects and elevations.</li>
+          </ol>
+          <p>At best it shows a thick weak layer, such as depth hoar under a slab. It cannot feel a thin one, such as buried surface hoar.</p>
+        </div>
+        <div>
+          <h3>Hand pit</h3>
+          <ol>
+            <li>Scoop a hole about forearm-deep with your hand and leave one clean, vertical wall.</li>
+            <li>Push a fist, then four fingers, then one finger gently into each layer of that wall. That is a rough hand hardness check of the top 30–50 cm.</li>
+            <li>Look for the layer you found in your last real pit: is it still there, how deep is it, and how stiff is the slab on top.</li>
+          </ol>
+          <p>It is for tracking layers you have already tested properly, not for finding out what is in the snowpack.</p>
+        </div>
+        <div>
+          <h3>Hand shear</h3>
+          <ol>
+            <li>In a hand pit, cut around a small column with your hand, to below the layer you are tracking.</li>
+            <li>Pull the top of it gently toward you.</li>
+            <li>Notice how easily it comes off and whether the break is clean.</li>
+          </ol>
+          <p>It only reaches layers within about 45 cm of the surface, and how hard you pulled is a judgement. Compare one pull with the next, not with a number.</p>
+        </div>
+      </div>
+      <p class="quick-miss"><strong>What these miss.</strong> Anything deeper than your arm, thin weak layers under a pole, and whether a fracture would spread. A probe that feels the same everywhere is not a sign the slope is fine. Use these to notice change and to choose where a real pit is worth digging.</p>
+    </div>
+  </section>
+
   <section class="card" id="glossary" aria-labelledby="glossary-title">
     <h2 id="glossary-title">Glossary</h2>
     <dl class="gloss">
@@ -288,7 +331,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       <li>Simenhois and Birkeland, <a href="https://arc.lib.montana.edu/snow-science/item/506">The Extended Column Test: A Field Test for Fracture Initiation and Propagation</a>, International Snow Science Workshop, 2006.</li>
       <li>Ross and Jamieson, <a href="https://www.cambridge.org/core/journals/journal-of-glaciology/article/propagation-saw-test-slope-scale-validation-and-alternative-test-methods/A2B6261AC3952557B18B284A5435CAC3">The propagation saw test: slope-scale validation and alternative test methods</a>, Journal of Glaciology.</li>
       <li>Jamieson and Johnston, <a href="https://www.cambridge.org/core/journals/journal-of-glaciology/article/rutschblock-precision-technique-variations-and-limitations/F3B44E4485918BB2301E5476331147AB">Rutschblock precision, technique variations and limitations</a>, Journal of Glaciology.</li>
-      <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/">Deep Tap Test</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/">Rutschblock Test</a>.</li>
+      <li>Schweizer and Jamieson, <a href="https://www.cambridge.org/core/journals/annals-of-glaciology/article/snowpack-tests-for-assessing-snowslope-instability/D9F4E1C8D8EFC93022F76CAF1DFD6930">Snowpack tests for assessing snow-slope instability</a>, Annals of Glaciology, 2010.</li>
+      <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/">Deep Tap Test</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/">Rutschblock Test</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/">Hand pit</a>.</li>
     </ul>
   </section>
 
@@ -601,12 +645,12 @@ $('bform').addEventListener('submit',e=>e.preventDefault());
 $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
 let cur=0, refresh=()=>{};
-const LEAD=$('lead').textContent;
+const LEAD=$('lead').textContent, QUICK=$('quick-body').innerHTML;
 function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); refresh();
+  $('lead').textContent=U(LEAD); $('quick-body').innerHTML=U(QUICK); renderNotes(STEPS[cur].id); renderCard(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));

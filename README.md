@@ -26,7 +26,8 @@ Open it at **https://londo.me/snow-pit-tests/**.
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
 written down. The hand hardness tab draws the example snowpack's profile to scale, and
-below the tests there is a glossary and the list of sources.
+below the tests there is a section on quick checks you can do without digging (pole
+probe, hand pit and hand shear), a glossary and the list of sources.
 
 ## Using it
 
@@ -95,8 +96,11 @@ cache number.
   Journal of Glaciology.
 - Jamieson and Johnston, [Rutschblock precision, technique variations and limitations](https://www.cambridge.org/core/journals/journal-of-glaciology/article/rutschblock-precision-technique-variations-and-limitations/F3B44E4485918BB2301E5476331147AB),
   Journal of Glaciology.
-- Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/)
-  and [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/).
+- Schweizer and Jamieson, [Snowpack tests for assessing snow-slope instability](https://www.cambridge.org/core/journals/annals-of-glaciology/article/snowpack-tests-for-assessing-snowslope-instability/D9F4E1C8D8EFC93022F76CAF1DFD6930),
+  Annals of Glaciology, 2010. The limits of the pole probe and hand shear come from it.
+- Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/),
+  [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/)
+  and [Hand pit](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/).
 
 ## Disclaimer
 

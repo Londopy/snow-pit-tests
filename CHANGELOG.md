@@ -7,6 +7,11 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A section on quick checks that need no pit: the pole probe, the hand pit and the hand
+  shear, with what each one misses.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

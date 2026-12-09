@@ -85,6 +85,22 @@ dd{margin:0;color:var(--muted)}
 .limits{border-left:3px solid var(--weak);padding:4px 0 4px 14px;color:var(--muted);max-width:70ch}
 .limits strong{color:var(--ink)}
 code{font-family:var(--mono);font-size:.92em}
+a{color:var(--accent);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+::selection{background:var(--accent);color:var(--accent-ink)}
+.foot{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline;
+  border-top:1px solid var(--line);padding-top:16px;font-size:13.5px;color:var(--muted)}
+.foot p{margin:0}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:0;
+  width:min(560px,calc(100vw - 32px));max-height:min(80vh,640px);box-shadow:0 18px 50px rgba(10,25,35,.28)}
+dialog::backdrop{background:rgba(10,20,28,.55)}
+.dlg-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dlg-head h2{font:600 18px var(--display);margin:0}
+.dlg-body{padding:16px 18px 8px}
+.dlg-body p{margin:0 0 10px;max-width:68ch}
 </style>
 </head>
 <body>
@@ -122,7 +138,31 @@ code{font-family:var(--mono);font-size:.92em}
   <aside class="limits">
     <strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.
   </aside>
+
+  <footer class="foot">
+    <p>Made by <a href="https://github.com/Londopy">Londopy</a></p>
+    <nav aria-label="About this page">
+      <a href="#disclaimer" id="disclaimer-link">Disclaimer</a>
+      <a href="https://github.com/Londopy/snow-pit-tests">Source on GitHub</a>
+      <a href="https://github.com/Londopy/snow-pit-tests/issues">Report a problem</a>
+      <a href="https://github.com/Londopy/snow-pit-tests/blob/main/LICENSE">MIT License</a>
+    </nav>
+  </footer>
 </div>
+
+<dialog id="disclaimer" aria-labelledby="disclaimer-title">
+  <div class="dlg-head">
+    <h2 id="disclaimer-title">Disclaimer</h2>
+    <button class="btn" type="button" id="disclaimer-close">Close</button>
+  </div>
+  <div class="dlg-body">
+    <p>This page is a learning aid. It is not avalanche training, and it does not replace a course, a mentor or your local avalanche forecast.</p>
+    <p>The steps shown are simplified summaries of standard tests. Guidelines differ between regions and get revised, so follow what your course and your regional avalanche association teach.</p>
+    <p>The example snowpack and every result on this page are made up to show how each outcome looks and how it is written down. Real snow is messier, and results change over a few metres.</p>
+    <p>One pit is one point on one slope. Use tests to look for reasons to back off, never as permission to ski or ride a slope.</p>
+    <p>The page is provided as is, with no warranty, under the MIT License. What you do in avalanche terrain is your own decision and your own responsibility.</p>
+  </div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -239,6 +279,11 @@ STEPS.forEach((s,i)=>{const b=document.createElement('button');b.className='tab'
   b.setAttribute('role','tab');b.textContent=s.name;b.addEventListener('click',()=>load(i));tabs.appendChild(b);});
 function renderNotes(id){ $('notes').innerHTML=NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+c[1]+'</div>').join(''); }
 function markTabs(i){ [...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i?'true':'false')); }
+
+const disclaimer=$('disclaimer');
+$('disclaimer-link').addEventListener('click',e=>{e.preventDefault(); disclaimer.showModal();});
+$('disclaimer-close').addEventListener('click',()=>disclaimer.close());
+disclaimer.addEventListener('click',e=>{ if(e.target===disclaimer) disclaimer.close(); });
 
 let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
 load(3);

@@ -99,6 +99,10 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .chip:disabled{cursor:default}
 .chip:disabled:not([aria-pressed="true"]){opacity:.6}
 .chip.wrong{border-color:var(--weak);color:var(--weak);text-decoration:line-through;opacity:1}
+.gloss{display:block;columns:2 300px;column-gap:28px}
+.gloss div{break-inside:avoid;margin-bottom:10px}
+.gloss dt{font:600 14px var(--body);white-space:normal}
+.srcs{font-size:14px;color:var(--muted)}
 .sub{margin:0 0 12px;color:var(--muted);max-width:70ch}
 .bform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
 .bfields{display:contents}
@@ -247,9 +251,40 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     <p class="sub" id="b-read" aria-live="polite"></p>
   </section>
 
+  <section class="card" id="glossary" aria-labelledby="glossary-title">
+    <h2 id="glossary-title">Glossary</h2>
+    <dl class="gloss">
+      <div><dt>Slab</dt><dd>A layer of snow that holds together well enough to break away in one piece.</dd></div>
+      <div><dt>Weak layer</dt><dd>A layer that bonds poorly to the snow around it. Slabs fail on these.</dd></div>
+      <div><dt>Bed surface</dt><dd>What the slab slides on once the weak layer has failed.</dd></div>
+      <div><dt>Persistent weak layer</dt><dd>One made of facets, depth hoar or buried surface hoar. It can stay weak for weeks or months.</dd></div>
+      <div><dt>Facets</dt><dd>Angular, sugary grains that grow when the temperature changes sharply through the snow. They bond poorly.</dd></div>
+      <div><dt>Depth hoar</dt><dd>Large, cup-shaped facets near the ground, typical of thin snow in cold early-season weather.</dd></div>
+      <div><dt>Surface hoar</dt><dd>Feathery frost that grows on the snow on clear, calm nights. Once buried it is a weak layer.</dd></div>
+      <div><dt>Initiation</dt><dd>Getting a fracture to start in the weak layer. The tap count in a column test is about this.</dd></div>
+      <div><dt>Propagation</dt><dd>A fracture spreading along the weak layer after it has started. A slab avalanche needs it.</dd></div>
+      <div><dt>Fracture character</dt><dd>How the break looked: sudden or resistant, flat or uneven.</dd></div>
+      <div><dt>Isolate</dt><dd>To cut a column or block free on its sides, so the snow around it no longer holds it up.</dd></div>
+      <div><dt>Whumpf</dt><dd>The sound and the drop when a weak layer collapses under you. A clear sign of unstable snow.</dd></div>
+      <div><dt>False stable</dt><dd>A test result that suggests the snow is fine on a slope that is not.</dd></div>
+    </dl>
+  </section>
+
   <aside class="limits">
     <p><strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.</p>
   </aside>
+
+  <section class="card" id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Sources</h2>
+    <ul class="srcs">
+      <li>American Avalanche Association, <a href="https://www.americanavalancheassociation.org/swag">Snow, Weather, and Avalanches: Observation Guidelines for Avalanche Programs in the United States</a>, 4th edition, 2022.</li>
+      <li>van Herwijnen and Jamieson, <a href="https://arc.lib.montana.edu/snow-science/item/1073">Fracture Character in Compression Tests</a>, International Snow Science Workshop, 2004.</li>
+      <li>Simenhois and Birkeland, <a href="https://arc.lib.montana.edu/snow-science/item/506">The Extended Column Test: A Field Test for Fracture Initiation and Propagation</a>, International Snow Science Workshop, 2006.</li>
+      <li>Ross and Jamieson, <a href="https://www.cambridge.org/core/journals/journal-of-glaciology/article/propagation-saw-test-slope-scale-validation-and-alternative-test-methods/A2B6261AC3952557B18B284A5435CAC3">The propagation saw test: slope-scale validation and alternative test methods</a>, Journal of Glaciology.</li>
+      <li>Jamieson and Johnston, <a href="https://www.cambridge.org/core/journals/journal-of-glaciology/article/rutschblock-precision-technique-variations-and-limitations/F3B44E4485918BB2301E5476331147AB">Rutschblock precision, technique variations and limitations</a>, Journal of Glaciology.</li>
+      <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/">Deep Tap Test</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/">Rutschblock Test</a>.</li>
+    </ul>
+  </section>
 
   <footer class="foot">
     <p>Made by <a href="https://github.com/Londopy">Londopy</a></p>

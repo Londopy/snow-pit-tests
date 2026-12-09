@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive 3D walkthrough of snow pit stability tests: hand hardness, compression test, extended column test and propagation saw test.">
+<title>Snow Pit Tests</title>
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one 3D stage on top (the pit wall, seen from downslope), field-book notes underneath. */
+:root{
+  --bg:#eef3f6; --panel:#ffffff; --ink:#14242f; --muted:#56697a; --line:#cfdbe4;
+  --accent:#0f6e8c; --accent-ink:#ffffff; --weak:#c9551f; --warn-bg:#fbe6da; --warn-ink:#8a3410;
+  --label-bg:rgba(255,255,255,.92);
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1a22; --panel:#17252f; --ink:#e6eef3; --muted:#9db0bf; --line:#2b3d4a;
+  --accent:#58b8d6; --accent-ink:#06222c; --weak:#f08a55; --warn-bg:#44251a; --warn-ink:#ffc7a8;
+  --label-bg:rgba(15,26,34,.9); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f1a22; --panel:#17252f; --ink:#e6eef3; --muted:#9db0bf; --line:#2b3d4a;
+  --accent:#58b8d6; --accent-ink:#06222c; --weak:#f08a55; --warn-bg:#44251a; --warn-ink:#ffc7a8;
+  --label-bg:rgba(15,26,34,.9); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:920px;margin:0 auto;padding-block:20px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);line-height:1.1;margin:4px 0 6px;text-wrap:balance}
+.lead{margin:0;color:var(--muted);max-width:62ch}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab,.chip,.btn{font:500 13px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"],.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tab:focus-visible,.chip:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.view{position:relative;width:100%;aspect-ratio:4/3;max-height:72vh;touch-action:pan-y;cursor:grab;
+  background:linear-gradient(var(--bg),var(--panel))}
+@media (max-width:560px){.view{aspect-ratio:1/1.08}}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);font:500 10.5px/1.25 var(--mono);background:var(--label-bg);color:var(--ink);
+  border:1px solid var(--line);border-radius:6px;padding:3px 6px;white-space:nowrap}
+.lbl.weak{color:var(--weak);border-color:var(--weak)}
+.hud{position:absolute;left:10px;top:10px;font:500 12px var(--mono);background:var(--label-bg);border:1px solid var(--line);
+  border-radius:8px;padding:5px 9px}
+.badge{position:absolute;left:10px;bottom:10px;right:10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;
+  background:var(--label-bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.badge b{font:600 17px var(--display)}
+.badge span{font-size:13px;color:var(--muted)}
+.badge.warn{background:var(--warn-bg);border-color:var(--weak)}
+.badge.warn b,.badge.warn span{color:var(--warn-ink)}
+.hint{position:absolute;right:10px;top:10px;margin:0;font:400 10.5px var(--mono);color:var(--muted)}
+.under{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
+.caption{margin:0;font-weight:500;min-height:1.55em}
+.controls{display:flex;gap:8px;align-items:center}
+.controls input{flex:1;min-width:0;accent-color:var(--accent)}
+.variants{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.variants small{font:400 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h2{font:600 16px var(--display);margin:0 0 8px}
+.card ol,.card ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.card p{margin:0 0 8px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+dt{font:500 12.5px var(--mono);white-space:nowrap}
+dd{margin:0;color:var(--muted)}
+.prof{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.prow{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;font:400 11.5px var(--mono)}
+.pbar{height:22px;border-radius:4px;background:var(--line);display:flex;align-items:center;padding-left:6px;color:var(--ink);white-space:nowrap}
+.pbar.weak{background:var(--weak);color:#fff;height:10px;font-size:0}
+.limits{border-left:3px solid var(--weak);padding:4px 0 4px 14px;color:var(--muted);max-width:70ch}
+.limits strong{color:var(--ink)}
+code{font-family:var(--mono);font-size:.92em}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Field practice · snowpack tests</p>
+    <h1>Snow pit tests, built step by step</h1>
+    <p class="lead">Pick a test, watch it get built and loaded, then read how the result is recorded. The example snowpack is 120 cm deep with a thin weak layer 45 cm down, drawn in orange so you can follow it.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Tests"></nav>
+
+  <section class="stage">
+    <div class="view" id="view">
+      <canvas id="c" aria-label="3D animation of the selected snow pit test"></canvas>
+      <div id="labels"></div>
+      <div class="hud" id="hud" hidden></div>
+      <p class="hint">Drag to rotate</p>
+      <div class="badge" id="badge" hidden><b id="bcode"></b><span id="btext"></span></div>
+    </div>
+    <div class="under">
+      <p class="caption" id="caption">Loading the 3D view…</p>
+      <div class="controls">
+        <button class="btn" id="play" type="button">Pause</button>
+        <button class="btn" id="replay" type="button">Replay</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Animation position">
+      </div>
+      <div class="variants" id="variants" hidden></div>
+    </div>
+  </section>
+
+  <section class="notes" id="notes"></section>
+
+  <aside class="limits">
+    <strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const ease=p=>p*p*(3-2*p);
+const lerp=(a,b,p)=>a+(b-a)*p;
+
+/* ---------- snowpack ---------- */
+const H=1.2, WL0=.72, WL1=.75, WLM=.735;
+const LAYERS=[
+  {y0:0,   y1:.35, col:0xaebfce},
+  {y0:.35, y1:WL0, col:0xc9d6e1},
+  {y0:WL0, y1:WL1, col:0xe8743b},
+  {y0:WL1, y1:1.05,col:0xdce6ee},
+  {y0:1.05,y1:H,   col:0xf5f9fc}
+];
+const PROFILE=[ // top-down, for the notes
+  ['0–15','F · new snow',1,false],['15–45','1F · wind slab',3,false],['45–48','F · facets',1,true],
+  ['48–85','4F · rounded grains',2,false],['85–120','P · old melt-freeze',4,false]
+];
+
+/* ---------- notes ---------- */
+const profileHTML='<div class="prof">'+PROFILE.map(r=>
+  '<div class="prow"><span>'+r[0]+' cm</span><span class="pbar'+(r[3]?' weak':'')+'" style="width:'+(18+r[2]*18)+'%">'+r[1]+'</span></div>'+
+  (r[3]?'<div class="prow"><span></span><span style="color:var(--weak)">'+r[1]+' — the weak layer</span></div>':'')).join('')+'</div>';
+
+const NOTES={
+pit:[
+ ['Dig it',
+  '<ol><li>Pick a spot with the same aspect and elevation as the slope you care about, but safe to stand in: nothing steep above you and no terrain trap below.</li>'+
+  '<li>Probe first so you miss rocks, bushes and old tracks.</li>'+
+  '<li>Dig about 1.5 m wide, down about 1.5 m or to the ground. Throw the snow downhill.</li>'+
+  '<li>Square off the uphill wall so it is vertical and smooth, in the shade if you can.</li></ol>'],
+ ['In thin early-season snow',
+  '<p>Dig to the ground. Loose, sugary grains at the bottom are depth hoar. They form in shallow snow during cold, clear spells, and later storms land on top of them, so they are worth noticing now.</p>'+
+  '<p>If there is no stiffer slab sitting on a weaker layer, the column tests will mostly give no result. Building them is still good practice.</p>']
+],
+hand:[
+ ['Do it',
+  '<ol><li>Run a finger or a card down the wall and feel for bands that are softer or harder than their neighbours.</li>'+
+  '<li>Push into each layer with gentle, steady force. The largest thing that goes in names the hardness.</li>'+
+  '<li>Work down the scale: fist (F), four fingers (4F), one finger (1F), pencil (P), knife (K). Ice (I) stops the knife.</li>'+
+  '<li>Note the depth of each change. That is the hardness profile on the right.</li></ol>'],
+ ['This pit\'s profile', profileHTML],
+ ['What to look for',
+  '<ul><li>A harder layer sitting on a softer one. That is a slab over a weak layer.</li>'+
+  '<li>A jump of a full step or more between neighbouring layers.</li>'+
+  '<li>A thin, soft band in the top metre.</li>'+
+  '<li>Large, sugary or feathery grains (facets, depth hoar, surface hoar). These stay weak for a long time.</li></ul>']
+],
+ct:[
+ ['Build it',
+  '<ol><li>Mark a column 30 cm across and 30 cm upslope.</li>'+
+  '<li>Cut both sides with the saw, from the pit wall straight back.</li>'+
+  '<li>Cut the back with the knotted cord, sawing it down between two probes at the back corners.</li>'+
+  '<li>Isolate to below the layers you care about, up to roughly 100–120 cm.</li>'+
+  '<li>Lay the shovel blade flat on top. Tap 10 times from the wrist, 10 from the elbow, 10 from the shoulder. Let the hand fall rather than hitting.</li></ol>'],
+ ['Record it',
+  '<dl><dt>CTV</dt><dd>Fractures while you isolate it</dd><dt>CTE 1–10</dt><dd>Easy, wrist taps</dd><dt>CTM 11–20</dt><dd>Moderate, elbow taps</dd>'+
+  '<dt>CTH 21–30</dt><dd>Hard, shoulder taps</dd><dt>CTN</dt><dd>No fracture</dd></dl>'+
+  '<p style="margin-top:10px">Add how it broke: <code>SP</code> sudden planar (pops clean), <code>SC</code> sudden collapse, <code>RP</code> resistant planar, <code>PC</code> progressive compression, <code>BRK</code> break. The sudden ones matter most. Example: <code>CTM14 (SP) down 45</code>.</p>'],
+ ['What it tells you',
+  '<p>How easily a fracture starts in a small column, and how cleanly it breaks. It does not tell you whether the fracture would spread across a slope, and it gives plenty of false alarms. The extended column test was designed to answer the spreading question.</p>']
+],
+ect:[
+ ['Build it',
+  '<ol><li>Mark a column 90 cm across the slope and 30 cm upslope.</li>'+
+  '<li>Cut both sides with the saw.</li>'+
+  '<li>Stand a probe at each back corner, loop the knotted cord behind them, and saw it down to cut the back.</li>'+
+  '<li>Isolate to below the weak layer. The test works best for layers in the top metre.</li>'+
+  '<li>Put the shovel blade on one end of the column, then the same 30 taps: wrist, elbow, shoulder.</li>'+
+  '<li>Watch the weak layer along the whole face, not just under the shovel.</li></ol>'],
+ ['Record it',
+  '<dl><dt>ECTPV</dt><dd>Fracture crosses the whole column while you isolate it</dd>'+
+  '<dt>ECTP##</dt><dd>Fracture starts on tap ## and crosses the whole column on that tap or the next</dd>'+
+  '<dt>ECTN##</dt><dd>Fracture starts on tap ## but does not cross the column</dd>'+
+  '<dt>ECTX</dt><dd>No fracture in 30 taps</dd></dl>'],
+ ['What it tells you',
+  '<p><strong>ECTP or ECTPV</strong> means a fracture both started and travelled. That is the mechanism behind a slab avalanche, so treat similar slopes as suspect.</p>'+
+  '<p><strong>ECTN or ECTX</strong> means it did not travel in this one spot. That is one data point. False-stable results happen, especially with deep weak layers or very soft slabs.</p>']
+],
+pst:[
+ ['Build it',
+  '<ol><li>Find the weak layer first. This test targets one layer you have already identified.</li>'+
+  '<li>Mark a column 30 cm across and 100 cm upslope. If the weak layer is deeper than 1 m, make the column as long as the layer is deep.</li>'+
+  '<li>Expose one long side with the pit. Cut the far side and the upslope end with the cord, to below the weak layer.</li>'+
+  '<li>Slide the saw into the weak layer at the downslope end, blunt edge facing uphill.</li>'+
+  '<li>Drag it upslope at a steady pace until the fracture jumps ahead of the saw. Mark where the saw was.</li></ol>'],
+ ['Record it',
+  '<dl><dt>END</dt><dd>Fracture runs to the end of the column</dd><dt>SF</dt><dd>The slab breaks before the fracture reaches the end</dd>'+
+  '<dt>ARR</dt><dd>Fracture stops on its own</dd></dl>'+
+  '<p style="margin-top:10px">Write the cut length over the column length: <code>PST 35/100 (END) down 45</code>.</p>'],
+ ['What it tells you',
+  '<p>How readily a fracture keeps running once it has started. Propagation is considered likely when the fracture runs to the <strong>end</strong> after cutting <strong>less than half</strong> the column. It is useful for deeper persistent weak layers that tapping tests cannot reach.</p>']
+]};
+
+const STEPS=[
+  {id:'pit', name:'Dig the pit', cam:{az:.5,el:.5,r:5.4,tg:[0,.5,-.2]}},
+  {id:'hand',name:'Hand hardness', cam:{az:.3,el:.22,r:3.9,tg:[0,.62,0]}},
+  {id:'ct',  name:'Compression test', cam:{az:.45,el:.4,r:3.7,tg:[0,.8,-.1]}},
+  {id:'ect', name:'Extended column', cam:{az:.45,el:.42,r:4.2,tg:[0,.78,-.1]},
+    variants:[['P','Propagates (ECTP)'],['N','No propagation (ECTN)'],['X','No fracture (ECTX)'],['PV','During isolation (ECTPV)']]},
+  {id:'pst', name:'Propagation saw', cam:{az:.95,el:.4,r:4.4,tg:[.1,.72,-.45]},
+    variants:[['END','Runs to end'],['ARR','Arrests'],['SF','Slab fracture']]}
+];
+
+/* ---------- static UI ---------- */
+const tabs=$('tabs');
+STEPS.forEach((s,i)=>{const b=document.createElement('button');b.className='tab';b.type='button';b.id='tab-'+s.id;
+  b.setAttribute('role','tab');b.textContent=s.name;b.addEventListener('click',()=>load(i));tabs.appendChild(b);});
+function renderNotes(id){ $('notes').innerHTML=NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+c[1]+'</div>').join(''); }
+function markTabs(i){ [...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i?'true':'false')); }
+
+let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
+load(3);
+if(!window.THREE){ $('caption').textContent='The 3D view could not load here. The build steps below still apply.'; return; }
+
+/* ---------- three setup ---------- */
+const view=$('view'), canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,.1,50);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9bab,.62));
+const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(2.5,4,3); scene.add(sun);
+const root=new THREE.Group(); root.rotation.x=.26; scene.add(root);
+
+const mats=LAYERS.map(l=>new THREE.MeshLambertMaterial({color:l.col}));
+const M={
+  floor:new THREE.MeshLambertMaterial({color:0xa3b4c4}),
+  cut:new THREE.MeshBasicMaterial({color:0x2c4254}),
+  crack:new THREE.MeshBasicMaterial({color:0x16222d}),
+  steel:new THREE.MeshLambertMaterial({color:0x7f95a6}),
+  dark:new THREE.MeshLambertMaterial({color:0x22323d}),
+  tool:new THREE.MeshLambertMaterial({color:0xe2a23a}),
+  glove:new THREE.MeshLambertMaterial({color:0x1f5568}),
+  pencil:new THREE.MeshLambertMaterial({color:0xe6b93c}),
+  cord:new THREE.LineBasicMaterial({color:0xd8402f,depthTest:false})
+};
+function box(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);}
+function layered(x0,x1,z0,z1,y0,y1){
+  if(y0===undefined){y0=0;y1=H;}
+  const g=new THREE.Group();
+  LAYERS.forEach((l,i)=>{const a=Math.max(y0,l.y0),b=Math.min(y1,l.y1); if(b-a<1e-4)return;
+    const m=box(x1-x0,b-a,z1-z0,mats[i]); m.position.set((x0+x1)/2,(a+b)/2,(z0+z1)/2); g.add(m);});
+  return g;
+}
+function floor(g){const f=box(3,.06,3.3,M.floor); f.position.set(0,-.03,-.35); g.add(f);}
+function slot(g,x0,x1,z0,z1,yb){
+  const geo=new THREE.BoxGeometry(x1-x0,1,z1-z0); geo.translate(0,-.5,0);
+  const m=new THREE.Mesh(geo,M.cut); m.position.set((x0+x1)/2,H+.003,(z0+z1)/2); m.visible=false; g.add(m);
+  return p=>{m.visible=p>.001; m.scale.y=Math.max(p,.001)*(H+.003-yb);};
+}
+function makeSaw(){ // blade points toward -z, blade plane is vertical
+  const g=new THREE.Group();
+  const b=box(.005,.07,.36,M.steel); b.position.z=-.18; g.add(b);
+  const h=box(.022,.09,.12,M.tool); h.position.z=.06; g.add(h);
+  return g;
+}
+function makeShovel(){ // origin at blade centre, shaft toward +z
+  const g=new THREE.Group();
+  g.add(box(.22,.012,.26,M.steel));
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.42,10),M.dark); s.rotation.x=Math.PI/2; s.position.z=.34; g.add(s);
+  const k=box(.1,.03,.03,M.tool); k.position.z=.56; g.add(k);
+  return g;
+}
+function makeFist(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.048,16,12),M.glove));
+  const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.26,10),M.glove); a.rotation.x=.75; a.position.set(0,.1,.095); g.add(a);
+  return g;
+}
+function makeProbe(){const p=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,1.5,8),M.dark); return p;}
+function makeCord(n){
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const line=new THREE.Line(geo,M.cord); line.renderOrder=5; line.frustumCulled=false;
+  return {line,set(pts){const a=geo.attributes.position; pts.forEach((p,i)=>a.setXYZ(i,p[0],p[1],p[2])); a.needsUpdate=true;}};
+}
+function tapState(t,t0,P,max){
+  const u=(t-t0)/P;
+  const n=clamp(Math.floor(u+.5),0,max);
+  if(u<0) return {n:0,y:.12};
+  if(u>=max) return {n,y:lerp(0,.3,seg(u,max,max+1))};
+  const k=Math.floor(u)+1, amp=k<=10?.05:k<=20?.13:.26;
+  return {n,y:amp*Math.abs(Math.cos(Math.PI*u))};
+}
+const stageName=n=>n<=10?'from the wrist':n<=20?'from the elbow':'from the shoulder';
+
+/* ---------- builders: each returns {dur, update(t), labels, phases, hud(t), badge(t)} ---------- */
+function buildPit(g){
+  floor(g); g.add(layered(-1.5,1.5,-2,0));
+  const dig=layered(-1.5,1.5,0,1.3); g.add(dig);
+  const sh=makeShovel(); sh.rotation.x=-1.15; g.add(sh);
+  return {dur:8.5,
+    update(t){const p=ease(seg(t,1,6)); dig.visible=p<.999; dig.scale.y=Math.max(1-p,.001);
+      sh.visible=t>.6&&t<6.2; sh.position.set(.5*Math.sin(t*1.4),H*(1-p)+.2+.09*Math.abs(Math.sin(t*5)),.6);},
+    labels:[
+      {p:[0,H+.08,0],text:'uphill wall: vertical, smooth, shaded',t0:6},
+      {p:[0,.05,1.25],text:'about 1.5 m wide · snow thrown downslope ↓',t0:6.4},
+      {p:[-1.3,.6,.02],text:'120 cm here · go to ~150 cm or the ground',t0:6.8},
+      {p:[1.2,WLM+.06,.02],text:'weak layer',cls:'weak',t0:6}],
+    phases:[[0,'Start on a small, safe slope that matches the one you care about.'],[1,'Dig down and throw the snow downhill.'],
+      [6,'Clean the uphill wall. That wall is where every test happens.']],
+    hud:()=>'',badge:()=>null};
+}
+
+function buildHand(g){
+  floor(g); g.add(layered(-1.5,1.5,-2,0));
+  const defs=[ // top-down
+    {y:1.125,x:-.9,kind:'F', pen:.1, text:'F · fist — new snow'},
+    {y:.9,   x:-.45,kind:'1F',pen:.06,text:'1F · one finger — wind slab'},
+    {y:WLM,  x:0,   kind:'1F',pen:.13,text:'F · fist-soft — thin weak layer',cls:'weak'},
+    {y:.54,  x:.45, kind:'4F',pen:.08,text:'4F · four fingers — rounded grains'},
+    {y:.18,  x:.9,  kind:'P', pen:.05,text:'P · pencil — old melt-freeze'}];
+  const tools=defs.map(d=>{
+    const t=new THREE.Group(); let m;
+    if(d.kind==='F'){m=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),M.glove); m.position.z=.045; t.add(m);
+      const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,10),M.glove); a.rotation.x=Math.PI/2; a.position.z=.19; t.add(a);}
+    else if(d.kind==='4F'){m=box(.075,.022,.16,M.glove); m.position.z=.08; t.add(m);}
+    else if(d.kind==='1F'){m=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.2,10),M.glove); m.rotation.x=Math.PI/2; m.position.z=.1; t.add(m);}
+    else {m=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.17,8),M.pencil); m.rotation.x=Math.PI/2; m.position.z=.085; t.add(m);}
+    t.position.set(d.x,d.y,.5); g.add(t); return t;});
+  return {dur:12,
+    update(t){tools.forEach((tool,i)=>{const a=1+i*2; tool.visible=t>a-.2; tool.position.z=lerp(.5,-defs[i].pen,ease(seg(t,a,a+1.2)));});},
+    labels:defs.map((d,i)=>({p:[d.x,d.y+.07,.03],text:d.text,cls:d.cls,t0:1.8+i*2})),
+    phases:[[0,'Feel down the wall for bands that are softer or harder than their neighbours.'],[1,'New snow: your whole fist goes in.'],
+      [3,'The wind slab only takes one finger. That is a stiff layer.'],[5,'A thin band under the slab is fist-soft again. Hard over soft is the pattern to notice.'],
+      [7,'Below it, four fingers.'],[9,'At the bottom, only a pencil goes in.']],
+    hud:()=>'',badge:()=>null};
+}
+
+function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
+  const ect=kind==='ect', xl=ect?-.45:-.15, xr=-xl, d=.3, yb=.35, bx=ect?.32:0, pv=v==='PV';
+  floor(g);
+  g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-d));
+  g.add(layered(xl,xr,-d,0,0,WL1));
+  const slab=layered(xl,xr,-d,0,WL1,H); g.add(slab);
+  const sL=slot(g,xl-.012,xl+.012,-d-.012,.004,yb), sR=slot(g,xr-.012,xr+.012,-d-.012,.004,yb), sB=slot(g,xl,xr,-d-.012,-d+.012,yb);
+  const cg=new THREE.BoxGeometry(1,.014,.012); cg.translate(-.5,0,0);
+  const crack=new THREE.Mesh(cg,M.crack); crack.position.set(xr,WL1,.006); crack.visible=false; g.add(crack);
+  const saw=makeSaw(); g.add(saw);
+  const probes=[xl,xr].map(x=>{const p=makeProbe(); p.position.set(x,.75,-d); g.add(p); return p;});
+  const cord=makeCord(6); g.add(cord.line);
+  const shovel=makeShovel(), fist=makeFist(); slab.add(shovel); slab.add(fist);
+  const T0=7.9,P=.3, tapT=k=>T0+(k-.5)*P, W=xr-xl;
+  let f,tf,dur,crackLen,slides;
+  if(!ect){f=14;tf=tapT(14);crackLen=W;slides=true;dur=tf+3;}
+  else if(v==='P'){f=12;tf=tapT(12);crackLen=W;slides=true;dur=tf+3;}
+  else if(v==='N'){f=30;tf=tapT(14);crackLen=.27;slides=false;dur=tapT(30)+2;}
+  else if(v==='X'){f=30;tf=1e9;crackLen=0;slides=false;dur=tapT(30)+2;}
+  else {f=0;tf=4.9+.8*2.1;crackLen=W;slides=true;dur=9.5;}
+  const phases=[[0,ect?'Mark a column 90 cm across the slope and 30 cm upslope.':'Mark a column 30 cm by 30 cm.'],
+    [1,'Cut the sides with the saw, straight back from the wall.'],[4.2,'Stand a probe at each back corner.'],
+    [4.9,'Saw the knotted cord down behind the column to cut the back.']];
+  if(pv) phases.push([tf,'The weak layer fractured across the whole column before any tapping.']);
+  else {
+    phases.push([7,ect?'Lay the shovel blade on one end of the column.':'Lay the shovel blade flat on top.'],
+      [T0,'Ten taps from the wrist.'],[tapT(10)+.15,'Ten taps from the elbow.']);
+    if(f>20) phases.push([tapT(20)+.15,'Ten taps from the shoulder.']);
+    if(!ect) phases.push([tf,'Tap 14: the slab pops off cleanly on the weak layer.']);
+    else if(v==='P') phases.push([tf,'Tap 12: the fracture shoots across the whole column.']);
+    else if(v==='N') phases.splice(phases.length-(f>20?1:0),0,[tf,'Tap 14: a fracture starts under the shovel, then stops.']);
+    if(ect&&v!=='P') phases.push([tapT(30)+.3,v==='N'?'Thirty taps done. The fracture never crossed the column.':'Thirty taps done. Nothing fractured.']);
+  }
+  phases.sort((a,b)=>a[0]-b[0]);
+  return {dur,
+    update(t){
+      const pL=seg(t,1,2.6), pR=seg(t,2.6,4.2); sL(pL); sR(pR);
+      saw.visible=t>1&&t<4.2;
+      if(saw.visible){const r=t>=2.6; saw.position.set(r?xr:xl,H-(r?pR:pL)*(H-yb),.03*Math.sin(t*16));}
+      const pp=ease(seg(t,4.2,4.9)); probes.forEach(p=>{p.visible=t>4.2; p.position.y=.75+(1-pp)*1;});
+      let pc=seg(t,4.9,7); if(pv) pc=Math.min(pc,.8); sB(pc);
+      cord.line.visible=t>4.9&&(pv||t<7.3);
+      const cy=H-pc*(H-yb);
+      cord.set([[xl+.12,cy+.32,.5],[xl,cy,.02],[xl,cy,-d],[xr,cy,-d],[xr,cy,.02],[xr-.12,cy+.32,.5]]);
+      shovel.visible=!pv&&t>7; shovel.position.set(bx,H+.008+(1-ease(seg(t,7,7.7)))*.5,-d/2);
+      const ts=tapState(t,T0,P,f); fist.visible=!pv&&t>7.5; fist.position.set(bx,H+.062+ts.y,-d/2);
+      const cp=seg(t,tf,tf+.18); crack.visible=cp>0&&crackLen>0; crack.scale.x=Math.max(cp*crackLen,.001);
+      const s=slides?ease(seg(t,tf+.15,tf+1.1)):0; slab.position.set(0,-s*.012,s*.09);
+    },
+    labels:[
+      {p:[0,H+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
+      {p:[xr+.2,H+.07,-d/2],text:'30 cm upslope',t1:7},
+      {p:[xl-.4,WLM+.06,.02],text:'weak layer · 45 cm down',cls:'weak'},
+      {p:[0,H+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
+      {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}],
+    phases,
+    hud(t){ if(pv) return ''; const n=tapState(t,T0,P,f).n; return n?('Tap '+n+' / 30 · '+stageName(n)):''; },
+    badge(t){
+      if(!ect) return t>tf+.2?{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}:null;
+      if(v==='P') return t>tf+.2?{code:'ECTP12',text:'Started and crossed the whole column.',tone:'warn'}:null;
+      if(v==='PV') return t>tf+.2?{code:'ECTPV',text:'Crossed the whole column during isolation.',tone:'warn'}:null;
+      if(t<tapT(30)+.3) return null;
+      return v==='N'?{code:'ECTN14',text:'Started at tap 14, did not cross the column.'}:{code:'ECTX',text:'No fracture in 30 taps.'};
+    }};
+}
+
+function buildPST(g,v){
+  const xl=-.15,xr=.15,len=1,yb=.35,split=.7;
+  floor(g);
+  g.add(layered(-1.5,xl,-2,0)); g.add(layered(xl,1.5,-2,-len));
+  g.add(layered(xl,xr,-len,0,0,WL1));
+  const slabF=layered(xl,xr,-split,0,WL1,H), slabB=layered(xl,xr,-len,-split,WL1,H); g.add(slabF); g.add(slabB);
+  const sSide=slot(g,xl-.012,xl+.012,-len-.012,.004,yb), sEnd=slot(g,xl,xr+.004,-len-.012,-len+.012,yb);
+  const cg=new THREE.BoxGeometry(.012,.014,1); cg.translate(0,0,-.5);
+  const crack=new THREE.Mesh(cg,M.crack); crack.position.set(xr+.006,WL1,0); crack.visible=false; g.add(crack);
+  const vcrack=box(.012,H-WL1,.014,M.crack); vcrack.position.set(xr+.006,(H+WL1)/2,-split); vcrack.visible=false; g.add(vcrack);
+  const cord=makeCord(5); g.add(cord.line);
+  const sawO=new THREE.Group(), sawI=makeSaw(); sawI.rotation.z=Math.PI/2; sawO.rotation.y=Math.PI/2; sawO.add(sawI); g.add(sawO);
+  const TD=5.4;
+  const C={END:{cut:.35,te:8,run:1,dur:11},ARR:{cut:.62,te:9.6,run:.8,dur:12.2},SF:{cut:.45,te:8.6,run:split,dur:11.5}}[v];
+  const pct=Math.round(C.cut*100);
+  const endText={END:'The fracture jumps ahead of the saw and runs to the end of the column.',
+    ARR:'The fracture runs a little way ahead of the saw, then stops on its own.',
+    SF:'The slab itself cracks ahead of the saw, and the fracture stops there.'}[v];
+  return {dur:C.dur,
+    update(t){
+      const pc=seg(t,1.2,4.5); sSide(pc); sEnd(pc);
+      const cy=H-pc*(H-yb);
+      cord.line.visible=t>1.2&&t<4.8;
+      cord.set([[xl-.15,cy+.32,.45],[xl,cy,.02],[xl,cy,-len],[xr,cy,-len],[xr+.4,cy+.32,-len+.1]]);
+      const cut=C.cut*seg(t,TD,C.te), run=seg(t,C.te,C.te+.15);
+      sawO.visible=t>4.6; sawO.position.set(lerp(.6,xr+.02,ease(seg(t,4.6,5.3))),WLM,-cut);
+      const L=lerp(cut,C.run,run); crack.visible=L>.002; crack.scale.z=Math.max(L,.001);
+      vcrack.visible=v==='SF'&&run>=1;
+      const s=ease(seg(t,C.te+.15,C.te+1.1));
+      const mv=(m,on)=>m.position.set(0,on?-s*.012:0,on?s*.09:0);
+      mv(slabF,v!=='ARR'); mv(slabB,v==='END');
+    },
+    labels:[
+      {p:[0,H+.07,.03],text:'30 cm across',t1:TD},
+      {p:[xr+.25,H+.07,-len/2],text:'100 cm upslope',t1:TD},
+      {p:[xr+.02,WLM-.08,.06],text:'weak layer',cls:'weak'},
+      {p:[xl,H+.35,-len],text:'far side and upslope end cut with cord',t0:1.4,t1:4.8},
+      {p:t=>[xr+.3,WLM+.12,-C.cut*seg(t,TD,C.te)],text:'blunt edge leads, dragged upslope',t0:5.3,t1:C.te+.1}],
+    phases:[[0,'Mark a column 30 cm across and 100 cm upslope, with one long side open to the pit.'],
+      [1.2,'Cut the far side and the upslope end with the cord, to below the weak layer.'],
+      [4.6,'Slide the saw into the weak layer at the downslope end.'],
+      [TD,'Drag the blunt edge upslope through the weak layer at a steady pace.'],[C.te,endText]],
+    hud(t){const c=Math.round(100*C.cut*seg(t,TD,C.te)); return t>TD?('Cut '+c+' / 100 cm'):'';},
+    badge(t){ if(t<C.te+.3) return null;
+      if(v==='END') return {code:'PST '+pct+'/100 (END)',text:'Ran to the end with under half the column cut. Propagation likely.',tone:'warn'};
+      if(v==='ARR') return {code:'PST '+pct+'/100 (ARR)',text:'Self-arrested after more than half the column was cut.'};
+      return {code:'PST '+pct+'/100 (SF)',text:'Slab fractured before the end of the column.'}; }};
+}
+
+/* ---------- engine ---------- */
+const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let inst=null, stepIndex=3, variant=null, t=0, playing=false, labelEls=[];
+const cam={az:0,el:0,r:4,tg:new THREE.Vector3()};
+const labelsBox=$('labels'), hud=$('hud'), badge=$('badge'), scrub=$('scrub'), playBtn=$('play'), caption=$('caption'), variantsBox=$('variants');
+
+function clearRoot(){
+  root.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  while(root.children.length) root.remove(root.children[0]);
+  labelsBox.textContent=''; labelEls=[];
+}
+function renderVariants(step){
+  variantsBox.textContent='';
+  if(!step.variants){variantsBox.hidden=true;return;}
+  variantsBox.hidden=false;
+  const s=document.createElement('small'); s.textContent='Result'; variantsBox.appendChild(s);
+  step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
+    b.setAttribute('aria-pressed',vr[0]===variant?'true':'false');
+    b.addEventListener('click',()=>load(stepIndex,vr[0])); variantsBox.appendChild(b);});
+}
+load=function(i,v){
+  const step=STEPS[i], sameStep=i===stepIndex&&inst;
+  stepIndex=i; variant=step.variants?(v||step.variants[0][0]):null;
+  clearRoot();
+  inst=step.id==='pit'?buildPit(root):step.id==='hand'?buildHand(root):step.id==='pst'?buildPST(root,variant):buildColumn(root,step.id,variant);
+  inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=l.text; e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
+  if(!sameStep){cam.az=step.cam.az; cam.el=step.cam.el; cam.r=step.cam.r; cam.tg.fromArray(step.cam.tg);}
+  scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced;
+  markTabs(i); renderNotes(step.id); renderVariants(step);
+};
+
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight; if(!w||!h) return;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+if(window.ResizeObserver) new ResizeObserver(resize).observe(view); else window.addEventListener('resize',resize);
+
+let drag=null;
+view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; view.style.cursor='grabbing';});
+window.addEventListener('pointermove',e=>{ if(!drag) return;
+  cam.az-=(e.clientX-drag.x)*.008; cam.el=clamp(cam.el+(e.clientY-drag.y)*.006,.06,1.25); drag.x=e.clientX; drag.y=e.clientY;});
+const endDrag=()=>{drag=null; view.style.cursor='grab';};
+window.addEventListener('pointerup',endDrag); window.addEventListener('pointercancel',endDrag);
+
+playBtn.addEventListener('click',()=>{ if(!playing&&t>=inst.dur-.01) t=0; playing=!playing; });
+$('replay').addEventListener('click',()=>{t=0; playing=true;});
+scrub.addEventListener('input',()=>{t=parseFloat(scrub.value); playing=false;});
+
+const v3=new THREE.Vector3();
+let last=performance.now(), lastCap='', lastHud='', lastBadge='';
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min((now-last)/1000,.1); last=now;
+  if(playing){ t+=dt; if(t>=inst.dur){t=inst.dur; playing=false;} }
+  inst.update(t);
+  const w=view.clientWidth,h=view.clientHeight;
+  const r=cam.r*Math.max(1,1.3/(camera.aspect||1));
+  camera.position.set(cam.tg.x+r*Math.sin(cam.az)*Math.cos(cam.el),cam.tg.y+r*Math.sin(cam.el),cam.tg.z+r*Math.cos(cam.az)*Math.cos(cam.el));
+  camera.lookAt(cam.tg);
+  renderer.render(scene,camera);
+  inst.labels.forEach((l,i)=>{const e=labelEls[i];
+    const on=t>=(l.t0===undefined?-1:l.t0)&&t<=(l.t1===undefined?1e9:l.t1);
+    if(!on){e.hidden=true;return;}
+    const p=typeof l.p==='function'?l.p(t):l.p; v3.set(p[0],p[1],p[2]); root.localToWorld(v3); v3.project(camera);
+    if(v3.z>1){e.hidden=true;return;}
+    e.hidden=false; e.style.left=clamp((v3.x*.5+.5)*w,40,w-40)+'px'; e.style.top=clamp((-v3.y*.5+.5)*h,22,h-4)+'px';});
+  let cap=''; inst.phases.forEach(ph=>{if(t>=ph[0])cap=ph[1];});
+  if(cap!==lastCap){caption.textContent=cap; lastCap=cap;}
+  const hs=inst.hud(t); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
+  const b=inst.badge(t), key=b?b.code:'';
+  if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=b.code; $('btext').textContent=b.text; badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}
+  if(document.activeElement!==scrub||playing) scrub.value=t;
+  const pl=playing?'Pause':(t>=inst.dur-.01?'Play again':'Play'); if(playBtn.textContent!==pl) playBtn.textContent=pl;
+}
+load(3,'P'); resize(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,3 +1,6 @@
+import pytest
+
+
 def definition(page, term):
     return page.locator(".gloss div", has=page.locator(f"dt:text-is('{term}')")).locator("dd").text_content()
 
@@ -60,3 +63,14 @@ def test_term_works_from_the_keyboard_without_starting_playback(load):
     page.keyboard.press("Space")
     assert term.get_attribute("aria-expanded") == "true"
     assert page.text_content("#play") == "Pause"
+
+
+@pytest.mark.parametrize("context", [{"viewport": {"width": 360, "height": 740}}], indirect=True)
+def test_entry_near_the_bottom_of_the_screen_opens_above_the_term(load):
+    page = load("#ct")
+    term = page.locator("#notes .term").first
+    term.evaluate("t => window.scrollBy(0, t.getBoundingClientRect().bottom - innerHeight + 30)")
+    term.click()
+    box, at = page.locator("#tip").bounding_box(), term.bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= 740
+    assert box["y"] + box["height"] <= at["y"]

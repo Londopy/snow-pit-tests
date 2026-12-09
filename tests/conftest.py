@@ -72,3 +72,10 @@ def load(context, site, errors):
 @pytest.fixture
 def page(load):
     return load()
+
+
+def press_twice(page, selector):
+    """Press a button that asks for confirmation, with the pause a person leaves between presses."""
+    page.click(selector)
+    page.wait_for_timeout(350)
+    page.click(selector)

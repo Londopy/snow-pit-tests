@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from conftest import READY
 
 PHONE = {"viewport": {"width": 360, "height": 740}}
 NO_WEBGL = "HTMLCanvasElement.prototype.getContext = () => null"
@@ -56,7 +57,8 @@ def test_units_switch_converts_the_notes_and_is_remembered(load):
     page.click("#u-in")
     assert "12 in" in page.text_content("#notes")
     assert "30 cm" not in page.text_content("#notes")
-    load("#ct", page=page)
+    page.reload()
+    page.wait_for_function(READY)
     assert page.get_attribute("#u-in", "aria-pressed") == "true"
     assert "12 in" in page.text_content("#notes")
 
@@ -164,16 +166,52 @@ def test_when_the_browser_will_not_save_the_page_says_so_and_keeps_working(conte
     assert page.input_value("#h-place") == "North bowl"
 
 
-def test_page_opens_offline_after_one_visit(page, context, load):
+def test_page_opens_offline_after_one_visit(page, context, site, load):
     # the page only registers its service worker on https, which the test server is not
     page.evaluate("navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)")
     page.wait_for_function("navigator.serviceWorker.controller !== null")
     context.set_offline(True)
-    load("#ect-p", page=page)
-    play_to_end(page)
-    assert page.text_content("#bcode").startswith("ECTP")
-    assert page.evaluate("document.fonts.check('16px \"IBM Plex Sans\"')")
+    fresh = context.new_page()
+    # without this the browser's own HTTP cache would answer, and the test would pass with no service worker
+    context.new_cdp_session(fresh).send("Network.setCacheDisabled", {"cacheDisabled": True})
+    load("#ect-p", page=fresh)
+    play_to_end(fresh)
+    assert fresh.text_content("#bcode").startswith("ECTP")
+    assert fresh.evaluate("document.fonts.check('16px \"IBM Plex Sans\"')")
 
 
 def test_slope_meter_is_not_offered_without_a_touch_screen(page):
     assert page.is_hidden("#meter-start")
+
+
+def test_the_whole_pit_survives_a_reload(page):
+    page.fill("#h-place", "North bowl")
+    page.check("#sign-cracks")
+    page.click("#p-example")
+    page.fill("#b-note", "north side")
+    page.click("#b-add")
+    line = page.text_content("#log-list code")
+    page.fill("#t-d-0", "0")
+    page.fill("#t-t-0", "-9")
+    page.reload()
+    page.wait_for_function(READY)
+    assert page.input_value("#h-place") == "North bowl"
+    assert page.is_checked("#sign-cracks")
+    assert page.input_value("#p-b-4") == "120"
+    assert page.text_content("#log-list code") == line
+    assert "north side" in page.text_content("#log-list")
+    assert page.input_value("#t-t-0") == "-9"
+
+
+def test_a_tab_opened_earlier_does_not_wipe_the_profile(load):
+    old = load()
+    new = load()
+    new.click("#p-example")
+    new.fill("#h-place", "North bowl")
+    new.close()
+    old.click("#b-add")
+    assert old.input_value("#p-b-4") == "120"
+    assert old.input_value("#h-place") == "North bowl"
+    third = load()
+    assert third.input_value("#p-b-4") == "120"
+    assert third.locator("#log-list li").count() == 1

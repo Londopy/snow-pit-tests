@@ -57,3 +57,12 @@ def test_first_tab_deep_link_still_opens_at_the_top(load):
     page = load("#pit")
     assert page.locator("#tabs [aria-selected=true]").text_content() == "Dig the pit"
     assert page.evaluate("scrollY") == 0
+
+
+def test_a_link_to_the_scene_already_open_still_scrolls_up_to_it(page):
+    page.click("#prob-out a[href='#ct-sp']")
+    page.wait_for_function("location.hash === '#ct-sp'")
+    page.locator("#problems").scroll_into_view_if_needed()
+    page.click("#prob-chips .chip:text-is('Wind slab')")
+    page.click("#prob-out a[href='#ct-sp']")
+    page.wait_for_function("(() => { const r = document.getElementById('stage').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; })()")

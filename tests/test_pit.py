@@ -108,6 +108,7 @@ def test_new_pit_needs_two_presses_and_clears_everything(page, load):
     set_temps(page, [(0, -12), (20, -8)])
     page.click("#pit-new")
     assert page.input_value("#h-place") == "North bowl"
+    page.wait_for_timeout(350)
     page.click("#pit-new")
     load(page=page)
     assert page.input_value("#h-place") == ""
@@ -115,3 +116,16 @@ def test_new_pit_needs_two_presses_and_clears_everything(page, load):
     assert page.locator("#log-list li").count() == 0
     assert page.locator("#p-out svg").count() == 0
     assert page.locator("#t-out li").count() == 0
+
+
+def test_a_double_tap_does_not_confirm_a_new_pit(page):
+    page.fill("#h-place", "North bowl")
+    page.dblclick("#pit-new")
+    assert page.input_value("#h-place") == "North bowl"
+    assert page.text_content("#pit-new") == "Press again to confirm"
+
+
+def test_a_gradient_just_over_the_line_is_strong(page):
+    set_temps(page, [(0, -6), (29, -3)])
+    item = page.text_content("#t-out li")
+    assert "1.03 °C per 10 cm" in item and "Strong" in item

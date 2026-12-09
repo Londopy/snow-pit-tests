@@ -84,3 +84,21 @@ def test_refused_motion_permission_is_explained(context, load):
     tilt(page, 35)
     assert not page.is_visible("#meter-live")
 
+
+
+def test_starting_a_new_pit_stops_the_meter(page):
+    start(page)
+    tilt(page, 35)
+    page.click("#pit-new")
+    page.wait_for_timeout(350)
+    page.click("#pit-new")
+    assert page.is_hidden("#meter-live")
+    tilt(page, 20)
+    assert page.input_value("#h-slope_angle") == ""
+
+
+def test_focus_moves_to_stop_when_the_reading_appears(page):
+    start(page)
+    tilt(page, 35)
+    assert page.evaluate("document.activeElement.id") == "meter-stop"
+    assert page.text_content("#meter-msg").startswith("Measuring.")

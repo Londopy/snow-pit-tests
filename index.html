@@ -142,9 +142,10 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .loglist code{font-size:15px;font-weight:500;overflow-wrap:anywhere}
 .loglist span{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 .prow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.6fr) minmax(0,1fr) 36px;gap:8px 12px;align-items:end;margin-bottom:8px}
+.prow.two{grid-template-columns:repeat(2,minmax(0,190px)) 36px}
 @media (min-width:561px){.prow+.prow .field span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 @media (max-width:560px){
-  .prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+  .prow,.prow.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
   .prow .ibtn{grid-column:3;grid-row:1}
   .loglist li{grid-template-columns:minmax(0,1fr) auto}
   .loglist time{grid-column:1/-1}
@@ -155,8 +156,16 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .card .signs{padding:0;gap:4px;margin:0 0 10px}
 .signs li{color:var(--muted)}
 .signs strong{color:var(--ink);font-weight:600}
-#p-msg:empty{display:none}
-#p-msg{color:var(--warn-ink);margin:0 0 8px}
+#p-msg:empty,#t-msg:empty,#file-msg:empty{display:none}
+#p-msg,#t-msg{color:var(--warn-ink);margin:0 0 8px}
+@media (min-width:701px){.pout.wide{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
+.pf .r{font:500 11px var(--mono)}
+.pf line.g{stroke:var(--ink);stroke-dasharray:3 3}
+.bform .wide{grid-column:1/-1}
+.card h3.gap{margin-top:18px}
+.signlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin:0 0 10px}
+.signlist .check{color:var(--ink);font-size:15px}
+#h-signs-read{margin:0 0 4px;color:var(--muted)}
 #p-line{flex:1;min-width:200px;min-height:42px;font:500 14px var(--mono);background:var(--bg);border:1px solid var(--line);
   border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
@@ -230,6 +239,11 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   #pitsheet .pf rect{fill:#ddd;stroke:#333}
   #pitsheet .pf rect.w,#pitsheet .pf text.w{fill:#b8490f}
   #pitsheet ol{margin:0;padding-left:1.6em}
+  #pitsheet dl{gap:1mm 5mm;margin:3mm 0 0}
+  #pitsheet dt{font:600 10pt var(--body)}
+  #pitsheet dd{color:#000}
+  #pitsheet .pf.marked{width:125mm}
+  #pitsheet .pf line.g{stroke:#000}
   #pitsheet li{margin:0 0 1.5mm;break-inside:avoid}
   #pitsheet .fine{font-size:8pt;border-top:.3mm solid #000;padding-top:2mm;margin-top:6mm}
 }
@@ -311,6 +325,31 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 
   <section class="notes" id="notes"></section>
 
+  <section class="card" id="pit" aria-labelledby="pit-title">
+    <h2 id="pit-title">Your pit</h2>
+    <p class="sub">Record a real pit here and in the cards below: where it was, what you saw on the way, the test results, the layers and the temperatures. It is kept in this browser, and you can print it.</p>
+    <form id="hform">
+      <div class="bform">
+        <label>Place<input id="h-place" type="text" maxlength="60" autocomplete="off"></label>
+        <label>Date<input id="h-date" type="date"></label>
+        <label>Aspect<select id="h-aspect"><option value="">not noted</option><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></label>
+        <label>Elevation<input id="h-elev" type="text" maxlength="12" autocomplete="off"></label>
+        <label>Slope angle (degrees)<input id="h-angle" type="number" inputmode="numeric" min="0" max="90"></label>
+        <label>Sky<select id="h-sky"><option value="">not noted</option><option>clear</option><option>few clouds</option><option>partly cloudy</option><option>mostly cloudy</option><option>overcast</option><option>obscured</option></select></label>
+        <label>Wind<select id="h-wind"><option value="">not noted</option><option>calm</option><option>light</option><option>moderate</option><option>strong</option><option>extreme</option></select></label>
+        <label class="wide">Notes<input id="h-notes" type="text" maxlength="200" autocomplete="off"></label>
+      </div>
+      <h3 class="gap" id="signs-title">Obvious signs today</h3>
+      <p class="sub">Any one of these outranks a clean test result. Most avalanches happen when at least one of them is present.</p>
+      <div class="signlist" id="h-signs" role="group" aria-labelledby="signs-title"></div>
+      <p id="h-signs-read" aria-live="polite"></p>
+    </form>
+    <div class="bout">
+      <button class="btn" id="pit-print" type="button">Print the pit</button>
+      <button class="btn" id="pit-new" type="button" aria-live="polite">Start a new pit</button>
+    </div>
+  </section>
+
   <section class="card" id="builder" aria-labelledby="builder-title">
     <h2 id="builder-title">Write down your own result</h2>
     <p class="sub">Fill in what you saw and the field-book line is written for you. Depths and lengths are in centimetres, the way they are recorded.</p>
@@ -332,11 +371,11 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <section class="card" id="log" aria-labelledby="log-title">
     <h2 id="log-title">Pit log</h2>
     <p class="sub" id="log-kept"></p>
-    <p id="log-empty">Nothing logged yet. Fill in a result above and press Add to log.</p>
+    <p id="log-empty">Nothing logged yet. Fill in a result above and press Add to log. A result with a depth is also marked on your profile.</p>
     <ol class="loglist" id="log-list"></ol>
     <div class="bout" id="log-tools" hidden>
       <button class="btn" id="log-copy" type="button" aria-live="polite">Copy all</button>
-      <button class="btn" id="log-print" type="button">Print log and profile</button>
+      <button class="btn" id="log-print" type="button">Print the pit</button>
       <button class="btn" id="log-clear" type="button" aria-live="polite">Clear the log</button>
     </div>
   </section>
@@ -355,8 +394,20 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     <div class="bout">
       <output id="p-line" for="pform"></output>
       <button class="btn" id="p-copy" type="button" aria-live="polite">Copy</button>
-      <button class="btn" id="p-print" type="button">Print</button>
+      <button class="btn" id="p-print" type="button">Print the pit</button>
     </div>
+  </section>
+
+  <section class="card" id="temps" aria-labelledby="temps-title">
+    <h2 id="temps-title">Temperature profile</h2>
+    <p class="sub">Enter the snow temperature at each depth you measured, from the surface down, in centimetres and degrees Celsius. A change of more than 1 °C over 10 cm is the usual rule of thumb for a gradient strong enough to grow facets.</p>
+    <form id="tform"><div id="t-rows"></div></form>
+    <div class="bout">
+      <button class="btn" id="t-add" type="button">Add a reading</button>
+      <button class="btn" id="t-clear" type="button" aria-live="polite">Clear the readings</button>
+    </div>
+    <p id="t-msg" aria-live="polite"></p>
+    <div id="t-out"></div>
   </section>
 
   <section class="card" id="glossary" aria-labelledby="glossary-title">
@@ -473,7 +524,7 @@ const grainName=g=>(GRAINS.find(x=>x[0]===g)||['',''])[1];
 
 /* ---------- notes ---------- */
 // The usual field-book drawing: depth runs down the page and harder layers reach further left.
-function profileSVG(layers){
+function profileSVG(layers,found=[]){
   const AX=132, STEP=21, TOP=22, D=layers[layers.length-1].b, K=216/D, y=d=>TOP+d*K, depth=d=>units==='in'?inch(d):d;
   let low=0;
   const bars=layers.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP, cls=PERSISTENT.includes(l.g)?' class="w"':'', ty=Math.max(y((l.a+l.b)/2)+4,low+13);
@@ -488,8 +539,15 @@ function profileSVG(layers){
     '<text class="m" x="'+(AX+8)+'" y="'+(y(d)+4)+'">'+depth(d)+'</text>').join('');
   const scale=HARD.map((h,i)=>'<text class="m" text-anchor="middle" x="'+(AX-(i+.5)*STEP)+'" y="'+(y(D)+16)+'">'+h+'</text>').join('');
   const said=layers.map(l=>depth(l.a)+' to '+depth(l.b)+' '+units+' '+l.h+(l.name||l.g?', '+(l.name||grainName(l.g)):'')).join('; ');
-  return '<svg class="pf" viewBox="0 0 274 258" role="img" aria-label="Hardness profile. '+said+'.">'+
-    '<text class="m" x="'+(AX+8)+'" y="12">'+units+' down</text>'+bars+
+  const shown=found.filter(m=>m.d<=D).sort((a,b)=>a.d-b.d).map(m=>({d:m.d,text:m.text.slice(0,24)}));
+  const W=shown.length?Math.ceil(294+6.7*Math.max(...shown.map(m=>m.text.length))):274;
+  low=0;
+  const results=shown.map(m=>{const ty=Math.max(y(m.d),low+13); low=ty;
+    return '<line class="g" x1="'+(AX-6*STEP)+'" x2="'+AX+'" y1="'+y(m.d)+'" y2="'+y(m.d)+'"/><line class="g" x1="268" x2="284" y1="'+y(m.d)+'" y2="'+ty+'"/>'+
+      '<text class="r" x="288" y="'+(ty+4)+'">'+esc(m.text)+'</text>';}).join('');
+  return '<svg class="pf'+(shown.length?' marked':'')+'" viewBox="0 0 '+W+' 258" role="img" aria-label="Hardness profile. '+said+'.'+
+    (shown.length?' Test results: '+shown.map(m=>esc(m.text)+' at '+depth(m.d)+' '+units).join('; ')+'.':'')+'">'+
+    '<text class="m" x="'+(AX+8)+'" y="12">'+units+' down</text>'+bars+results+
     '<line x1="'+AX+'" x2="'+AX+'" y1="'+y(0)+'" y2="'+y(D)+'"/>'+ticks+scale+'</svg>';
 }
 // McCammon and Schweizer's five structural checks, applied to each boundary between two layers
@@ -788,9 +846,10 @@ $('bform').addEventListener('input',e=>{ if(e.target.id!=='b-test') updateBuilde
 $('bform').addEventListener('submit',e=>e.preventDefault());
 $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
-/* ---------- your own profile and the pit log ---------- */
+/* ---------- your pit: details, signs, log, profile, temperatures ---------- */
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-function savedList(k){ try{ const v=JSON.parse(store.get(k)); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+const text=v=>typeof v==='string'?v:'';
+function saved(k){ try{ return JSON.parse(store.get(k)); }catch(e){ return null; } }
 // buttons that throw work away ask once: the first press arms them, a second press within a few seconds does it
 function twice(b,fn){
   const label=b.textContent; let armed=0;
@@ -800,28 +859,45 @@ function twice(b,fn){
     armed=setTimeout(()=>{ armed=0; b.textContent=label; },4000);
   });
 }
-const ROW_MAX=20, blank=()=>({b:'',h:'F',g:'',s:''}), text=v=>typeof v==='string'?v:'';
-let rows=savedList('profile').slice(0,ROW_MAX).map(r=>r&&typeof r==='object'?
-  {b:text(r.b),h:HARD.includes(r.h)?r.h:'F',g:GRAINS.some(x=>x[0]===r.g)?r.g:'',s:text(r.s)}:blank());
-if(!rows.length) rows=[blank()];
 const X_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
-function renderRows(){
-  $('p-rows').innerHTML=rows.map((r,i)=>'<div class="prow" role="group" aria-label="Layer '+(i+1)+'">'+
-    '<label class="field"><span>Bottom depth (cm)</span><input id="p-b-'+i+'" type="number" inputmode="decimal" min="1" max="1000"></label>'+
-    '<label class="field"><span>Hardness</span><select id="p-h-'+i+'">'+HARD.map(h=>'<option>'+h+'</option>').join('')+'</select></label>'+
-    '<label class="field"><span>Grain type</span><select id="p-g-'+i+'"><option value="">not noted</option>'+
-      GRAINS.map(g=>'<option value="'+g[0]+'">'+g[0]+', '+g[1]+'</option>').join('')+'</select></label>'+
-    '<label class="field"><span>Grain size (mm)</span><input id="p-s-'+i+'" type="number" inputmode="decimal" min="0.1" max="50" step="0.1"></label>'+
-    '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove layer '+(i+1)+'">'+X_ICON+'</button></div>').join('');
-  rows.forEach((r,i)=>{ for(const k of 'bhgs') $('p-'+k+'-'+i).value=r[k]; });
-  $('p-add').disabled=rows.length>=ROW_MAX;
+const ROW_MAX=20;
+// A list of rows the user fills in. Inputs are named key-field-row, where a field is one letter of the row object.
+function rowList(key,name,cls,blank,fields,update){
+  const list={rows:[blank()]}, box=$(key+'-rows'), first=Object.keys(blank())[0], idOf=new RegExp('^'+key+'-(\\w)-(\\d+)$');
+  list.set=(next,focus)=>{
+    list.rows=next.length?next:[blank()];
+    box.innerHTML=list.rows.map((r,i)=>'<div class="'+cls+'" role="group" aria-label="'+name+' '+(i+1)+'">'+fields(i)+
+      '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove '+name.toLowerCase()+' '+(i+1)+'">'+X_ICON+'</button></div>').join('');
+    list.rows.forEach((r,i)=>{ for(const k in r) $(key+'-'+k+'-'+i).value=r[k]; });
+    $(key+'-add').disabled=list.rows.length>=ROW_MAX;
+    update();
+    if(focus!=null) $(key+'-'+first+'-'+Math.min(focus,list.rows.length-1)).focus();
+  };
+  $(key+'form').addEventListener('submit',e=>e.preventDefault());
+  $(key+'form').addEventListener('input',e=>{ const m=idOf.exec(e.target.id); if(m){ list.rows[m[2]][m[1]]=e.target.value; update(); } });
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-remove]'); if(b) list.set(list.rows.filter((r,j)=>j!==Number(b.dataset.remove)),Number(b.dataset.remove)); });
+  $(key+'-add').addEventListener('click',()=>list.set(list.rows.concat(blank()),list.rows.length));
+  twice($(key+'-clear'),()=>list.set([],0));
+  return list;
 }
+const numberField=(id,label,more)=>'<label class="field"><span>'+label+'</span><input id="'+id+'" type="number" inputmode="decimal" '+more+'></label>';
+
+const cleanLog=v=>(Array.isArray(v)?v:[]).filter(e=>e&&typeof e.line==='string'&&Number.isFinite(e.t)&&Math.abs(e.t)<=8.64e15)
+  .map(e=>({t:e.t,line:e.line.slice(0,80),note:text(e.note).slice(0,80)}));
+let log=cleanLog(saved('log'));
+const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+// a logged line that ends in a depth is drawn on the profile at that depth
+const resultMarks=()=>log.map(e=>{ const m=/ down (\d+)$/.exec(e.line); return m&&{d:Number(m[1]),text:e.line.slice(0,m.index)}; }).filter(Boolean);
+
+const blankLayer=()=>({b:'',h:'F',g:'',s:''});
+const cleanLayers=v=>(Array.isArray(v)?v:[]).slice(0,ROW_MAX).map(r=>r&&typeof r==='object'?
+  {b:text(r.b),h:HARD.includes(r.h)?r.h:'F',g:GRAINS.some(x=>x[0]===r.g)?r.g:'',s:text(r.s)}:blankLayer());
 // returns [the layers that are filled in properly, what is wrong with the first one that is not]
 function readProfile(){
   const out=[]; let top=0;
-  for(let i=0;i<rows.length;i++){
-    const r=rows[i], b=Number(r.b), s=Number(r.s);
-    if(r.b===''){ if(rows.slice(i).every(x=>x.b==='')) break; return [out,'Give layer '+(i+1)+' a bottom depth.']; }
+  for(let i=0;i<prof.rows.length;i++){
+    const r=prof.rows[i], b=Number(r.b), s=Number(r.s);
+    if(r.b===''){ if(prof.rows.slice(i).every(x=>x.b==='')) break; return [out,'Give layer '+(i+1)+' a bottom depth.']; }
     if(!(b>top)) return [out,i?'Layer '+(i+1)+' has to end deeper than layer '+i+'.':'The first layer has to end below the surface.'];
     if(!Number.isInteger(b)) return [out,'Give the depth of layer '+(i+1)+' as a whole number of centimetres.'];
     if(b>1000) return [out,'Depths are in centimetres, 1000 at most.'];
@@ -832,32 +908,85 @@ function readProfile(){
 const profileLine=layers=>layers.map(l=>l.a+'-'+l.b+' '+l.h+(l.g?' '+l.g:'')+(l.s?' '+l.s+' mm':'')).join('; ');
 const SIGNS_NOTE='The more signs meet at one boundary, the more it deserves a column test. Few signs does not make a slope safe.';
 function updateProfile(){
-  const [layers,problem]=readProfile(), empty=rows.every(r=>r.b==='');
-  store.set('profile',JSON.stringify(rows));
+  const [layers,problem]=readProfile(), empty=prof.rows.every(r=>r.b===''), marks=resultMarks();
+  store.set('profile',JSON.stringify(prof.rows));
   $('p-msg').textContent=problem;
-  $('p-out').innerHTML=!layers.length?'<p class="sub">Give the first layer a bottom depth to see it drawn.</p>':profileSVG(layers)+'<div>'+
+  $('p-out').classList.toggle('wide',marks.some(m=>layers.length&&m.d<=layers[layers.length-1].b));
+  $('p-out').innerHTML=!layers.length?'<p class="sub">Give the first layer a bottom depth to see it drawn.</p>':profileSVG(layers,marks)+'<div>'+
     (layers.length>1?'<h3>Warning signs at each boundary</h3>'+U(signsHTML(layers))+'<p class="sub">'+SIGNS_NOTE+' Two of the five checks need the grain type and size.</p>':
       '<p class="sub">Add a second layer to check the boundary between them.</p>')+'</div>';
   $('p-line').textContent=profileLine(layers);
-  $('p-copy').disabled=$('p-print').disabled=!layers.length;
-  $('p-example').hidden=!empty; $('p-clear').hidden=empty&&rows.length===1;
+  $('p-copy').disabled=!layers.length;
+  $('p-example').hidden=!empty; $('p-clear').hidden=empty&&prof.rows.length===1;
 }
-function setRows(next,focus){ rows=next; renderRows(); updateProfile(); $(focus).focus(); }
-$('pform').addEventListener('submit',e=>e.preventDefault());
-$('pform').addEventListener('input',e=>{ const m=/^p-(\w)-(\d+)$/.exec(e.target.id); if(m){ rows[m[2]][m[1]]=e.target.value; updateProfile(); } });
-$('p-rows').addEventListener('click',e=>{
-  const b=e.target.closest('[data-remove]'); if(!b) return;
-  const i=Number(b.dataset.remove), next=rows.filter((r,j)=>j!==i);
-  setRows(next.length?next:[blank()],next.length?'p-b-'+Math.min(i,next.length-1):'p-b-0');
-});
-$('p-add').addEventListener('click',()=>setRows(rows.concat(blank()),'p-b-'+rows.length));
-$('p-example').addEventListener('click',()=>setRows(PROFILE.map(l=>({b:String(l.b),h:l.h,g:l.g,s:String(l.s)})),'p-b-0'));
-twice($('p-clear'),()=>setRows([blank()],'p-b-0'));
-renderRows(); updateProfile();
+const prof=rowList('p','Layer','prow',blankLayer,i=>
+  numberField('p-b-'+i,'Bottom depth (cm)','min="1" max="1000"')+
+  '<label class="field"><span>Hardness</span><select id="p-h-'+i+'">'+HARD.map(h=>'<option>'+h+'</option>').join('')+'</select></label>'+
+  '<label class="field"><span>Grain type</span><select id="p-g-'+i+'"><option value="">not noted</option>'+
+    GRAINS.map(g=>'<option value="'+g[0]+'">'+g[0]+', '+g[1]+'</option>').join('')+'</select></label>'+
+  numberField('p-s-'+i,'Grain size (mm)','min="0.1" max="50" step="0.1"'),updateProfile);
+prof.set(cleanLayers(saved('profile')));
+$('p-example').addEventListener('click',()=>prof.set(PROFILE.map(l=>({b:String(l.b),h:l.h,g:l.g,s:String(l.s)})),0));
 
-const loadLog=()=>savedList('log').filter(e=>e&&typeof e.line==='string'&&Number.isFinite(e.t)&&Math.abs(e.t)<=8.64e15).map(e=>({t:e.t,line:e.line,note:text(e.note)}));
-let log=loadLog();
-const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const blankTemp=()=>({d:'',t:''});
+const cleanTemps=v=>(Array.isArray(v)?v:[]).slice(0,ROW_MAX).map(r=>r&&typeof r==='object'?{d:text(r.d),t:text(r.t)}:blankTemp());
+function readTemps(){
+  const out=[]; let last=-1;
+  for(let i=0;i<temp.rows.length;i++){
+    const r=temp.rows[i], d=Number(r.d), t=Number(r.t);
+    if(r.d===''||r.t===''){ if(temp.rows.slice(i).every(x=>x.d===''&&x.t==='')) break; return [out,'Give reading '+(i+1)+' both a depth and a temperature.']; }
+    if(!Number.isInteger(d)||d<0||d>1000) return [out,'Give the depth of reading '+(i+1)+' as a whole number of centimetres.'];
+    if(!(d>last)) return [out,'Reading '+(i+1)+' has to be deeper than reading '+i+'.'];
+    if(!(t<=0&&t>=-60)) return [out,'Snow is never warmer than 0 °C. Reading '+(i+1)+' has to be between -60 and 0.'];
+    out.push({d,t}); last=d;
+  }
+  return [out,''];
+}
+// the rule of thumb: more than 1 degree over 10 cm is a strong gradient
+const gradients=list=>list.slice(1).map((b,i)=>{ const a=list[i], g=Math.round(Math.abs(b.t-a.t)/(b.d-a.d)*100)/10; return {a:a.d,b:b.d,g,strong:g>1}; });
+const gradientsHTML=list=>'<ul class="signs">'+gradients(list).map(x=>'<li><strong>'+x.a+' to '+x.b+' cm: '+x.g.toFixed(1)+' °C per 10 cm.</strong> '+
+  (x.strong?'Strong. Grains here tend to turn into facets.':'Weak. Grains here tend to round and bond.')+'</li>').join('')+'</ul>';
+function updateTemps(){
+  const [list,problem]=readTemps();
+  store.set('temps',JSON.stringify(temp.rows));
+  $('t-msg').textContent=problem;
+  $('t-out').innerHTML=list.length>1?gradientsHTML(list)+'<p class="sub">A strong gradient next to a crust, or near the surface on clear cold nights, is where weak layers form.</p>':
+    '<p class="sub">Add at least two readings to see the gradient between them.</p>';
+  $('t-clear').hidden=temp.rows.length===1&&temp.rows[0].d===''&&temp.rows[0].t==='';
+}
+const temp=rowList('t','Reading','prow two',blankTemp,i=>
+  numberField('t-d-'+i,'Depth (cm)','min="0" max="1000"')+numberField('t-t-'+i,'Temperature (°C)','min="-60" max="0" step="0.1"'),updateTemps);
+temp.set(cleanTemps(saved('temps')));
+
+const SIGN_LIST=[['recent','Recent avalanches on similar slopes'],['whumpf','Whumpfing or collapsing'],['cracks','Shooting cracks'],
+  ['load','Heavy snowfall or rain'],['wind','Wind loading'],['warm','Rapid warming']];
+const HEAD=[['place','Place'],['date','Date'],['aspect','Aspect'],['elev','Elevation'],['angle','Slope angle'],['sky','Sky'],['wind','Wind'],['notes','Notes']];
+function cleanPit(v){
+  const o=v&&typeof v==='object'?v:{}, p={signs:SIGN_LIST.map(s=>s[0]).filter(id=>Array.isArray(o.signs)&&o.signs.includes(id))};
+  HEAD.forEach(h=>{ p[h[0]]=text(o[h[0]]).slice(0,200); });
+  return p;
+}
+let pit=cleanPit(saved('pit'));
+$('h-signs').innerHTML=SIGN_LIST.map(s=>'<label class="check"><input type="checkbox" id="sign-'+s[0]+'"> '+s[1]+'</label>').join('');
+function updatePit(){
+  store.set('pit',JSON.stringify(pit));
+  const n=pit.signs.length;
+  $('h-signs-read').textContent=n?n+' ticked. Treat similar steep slopes as suspect, whatever the tests say.':'None ticked. No signs is not the same as no danger.';
+}
+function renderPit(){
+  // reading the value back drops anything the field does not accept, such as an aspect that is not on the list
+  HEAD.forEach(h=>{ const el=$('h-'+h[0]); el.value=pit[h[0]]; pit[h[0]]=el.value; });
+  SIGN_LIST.forEach(s=>{ $('sign-'+s[0]).checked=pit.signs.includes(s[0]); });
+  updatePit();
+}
+$('hform').addEventListener('submit',e=>e.preventDefault());
+$('hform').addEventListener('input',e=>{
+  if(e.target.id.startsWith('h-')) pit[e.target.id.slice(2)]=e.target.value;
+  else pit.signs=SIGN_LIST.map(s=>s[0]).filter(id=>$('sign-'+id).checked);
+  updatePit();
+});
+renderPit();
+
 function renderLog(){
   $('log-kept').textContent=store.set('log',JSON.stringify(log))?'Results you add are kept in this browser, on this device only.':
     'This browser is not letting the page save anything, so the log lasts only until the page is closed or reloaded.';
@@ -865,6 +994,7 @@ function renderLog(){
     '<div><code>'+esc(e.line)+'</code>'+(e.note?'<span>'+esc(e.note)+'</span>':'')+'</div>'+
     '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove '+esc(e.line)+' from the log">'+X_ICON+'</button></li>').join('');
   $('log-empty').hidden=!!log.length; $('log-list').hidden=$('log-tools').hidden=!log.length;
+  updateProfile();
 }
 $('b-logform').addEventListener('submit',e=>{
   e.preventDefault();
@@ -879,22 +1009,27 @@ $('log-list').addEventListener('click',e=>{
 twice($('log-clear'),()=>{ log=[]; renderLog(); $('b-add').focus(); });
 renderLog();
 // another tab of this page added or removed an entry
-window.addEventListener('storage',e=>{ if(e.key==='snow-pit-tests.log'){ log=loadLog(); renderLog(); } });
+window.addEventListener('storage',e=>{ if(e.key==='snow-pit-tests.log'){ log=cleanLog(saved('log')); renderLog(); } });
+twice($('pit-new'),()=>{ pit=cleanPit(null); log=[]; renderPit(); renderLog(); prof.set([]); temp.set([]); $('h-place').focus(); });
 
-// the profile and the log print on their own sheet, in place of the field card
+// the pit prints on its own sheet, in place of the field card
 function printPit(){
-  const [layers]=readProfile();
-  $('pitsheet').innerHTML='<h1>Pit notes</h1><p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>'+
-    (layers.length?'<section><h2>Profile</h2>'+profileSVG(layers)+'<p><code>'+profileLine(layers)+'</code></p>'+
+  const [layers]=readProfile(), [temps]=readTemps(), marks=resultMarks();
+  const head=HEAD.filter(h=>pit[h[0]]).map(h=>'<dt>'+h[1]+'</dt><dd>'+esc(pit[h[0]])+(h[0]==='angle'?' degrees':'')+'</dd>').join('');
+  const seen=SIGN_LIST.filter(s=>pit.signs.includes(s[0])).map(s=>s[1].toLowerCase()).join(', ');
+  $('pitsheet').innerHTML='<h1>Pit notes</h1>'+(pit.date?'':'<p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>')+
+    (head?'<dl>'+head+'</dl>':'')+
+    '<section><h2>Obvious signs</h2><p>'+(seen?seen.charAt(0).toUpperCase()+seen.slice(1)+'.':'None noted.')+'</p></section>'+
+    (layers.length?'<section><h2>Profile</h2>'+profileSVG(layers,marks)+'<p><code>'+profileLine(layers)+'</code></p>'+
       (layers.length>1?U(signsHTML(layers))+'<p>'+SIGNS_NOTE+'</p>':'')+'</section>':'')+
+    (temps.length>1?'<section><h2>Temperatures</h2><p><code>'+temps.map(x=>x.d+' cm '+x.t+' °C').join('; ')+'</code></p>'+gradientsHTML(temps)+'</section>':'')+
     (log.length?'<section><h2>Test results</h2><ol>'+log.map(e=>'<li>'+esc(stamp(e.t))+': <code>'+esc(e.line)+'</code>'+(e.note?'<br>'+esc(e.note):'')+'</li>').join('')+'</ol></section>':'')+
     '<p class="fine">One pit is one point on one slope. Use it to look for reasons to back off, never as permission to ski or ride a slope. londo.me/snow-pit-tests</p>';
   document.documentElement.dataset.print='pit';
   window.print();
 }
 window.addEventListener('afterprint',()=>{ delete document.documentElement.dataset.print; });
-$('p-print').addEventListener('click',printPit);
-$('log-print').addEventListener('click',printPit);
+['pit-print','p-print','log-print'].forEach(id=>$(id).addEventListener('click',printPit));
 
 let cur=0, refresh=()=>{};
 const LEAD=$('lead').textContent;

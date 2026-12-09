@@ -25,8 +25,8 @@ Open it at **https://londo.me/snow-pit-tests/**.
 - Propagation saw test (PST), with END, ARR and SF outcomes
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
-written down. Below the tests there is a hardness profile of the example snowpack, a
-glossary and the list of sources.
+written down. The hand hardness tab draws the example snowpack's profile to scale, and
+below the tests there is a glossary and the list of sources.
 
 ## Using it
 
@@ -49,8 +49,8 @@ puts the current address on the clipboard.
 
 Under the timeline:
 
-- **Quiz me** plays a random test with the result hidden and asks what you would write
-  down. `#quiz` opens the page straight into it.
+- **Quiz me** plays a random test without showing how it is recorded, and asks you to
+  pick the line you would write down. `#quiz` opens the page straight into it.
 - **Print field card** prints a one-page summary of how each test is built and recorded.
 - **cm / in** switches the dimensions between centimetres and inches. Recorded results
   stay in centimetres, since that is how they are written.
@@ -79,8 +79,10 @@ no build step. GitHub Pages serves the `main` branch as it is.
 
 three.js (r128) is in `vendor/` and the fonts (IBM Plex Sans, IBM Plex Mono, Space Grotesk)
 are in `fonts/`, each with its license, so the page makes no requests to other sites.
-`sw.js` caches the page and those files for offline use. If you change any of them, raise
-the cache number at the top of `sw.js` so old copies are cleared.
+`sw.js` caches the page and those files for offline use and refreshes them in the
+background on each visit, so a change shows up the second time someone opens the page. If
+you add a file the page needs, add it to the list at the top of `sw.js` and raise the
+cache number.
 
 ## Sources
 

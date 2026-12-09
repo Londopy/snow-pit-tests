@@ -12,14 +12,13 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 - The deep tap test, with sudden collapse, resistant planar and no-fracture outcomes.
 - The Rutschblock, with a skier loading the block and releases on the second, fourth or
   sixth loading step, or none.
-- A quiz that plays a random test with the result hidden and asks what you would write
-  down. `#quiz` opens it directly.
+- A quiz that plays a random test without showing how it is recorded and asks you to pick
+  the line you would write down. `#quiz` opens it directly.
 - "Write down your own result", which turns what you saw into the field-book line and
   says what it means.
 - A switch between centimetres and inches for the dimensions.
 - A button to copy a link to the current test and result.
 - A one-page field card to print.
-- A hardness profile of the example snowpack, drawn to scale.
 - A glossary and a list of sources.
 - Offline use: once the page has loaded it keeps working without a connection.
 
@@ -27,6 +26,8 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 - three.js and the fonts are served from the repository, so the page makes no requests to
   other sites.
+- The hardness profile on the hand hardness tab is drawn to scale, with a depth axis.
+- The weak-layer label is darker in light mode, so it is easier to read.
 
 ## [0.2.0] - 2026-12-08
 

@@ -65,7 +65,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;transform:translate(-50%,-100%);font:500 11px/1.25 var(--mono);background:var(--label-bg);color:var(--ink);
   border:1px solid var(--line);border-radius:6px;padding:3px 6px;white-space:nowrap}
-.lbl.weak{color:var(--weak);border-color:var(--weak)}
+.lbl.weak{color:var(--warn-ink);border-color:var(--weak)}
 .hud{position:absolute;left:10px;top:10px;font:500 12px var(--mono);background:var(--label-bg);border:1px solid var(--line);
   border-radius:8px;padding:5px 9px}
 .badge{position:absolute;left:10px;bottom:10px;right:10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;
@@ -100,8 +100,8 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .quiz p{margin:0}
 .qprompt{font-weight:500}
 .chip:disabled{cursor:default}
-.chip:disabled:not([aria-pressed="true"]){opacity:.6}
-.chip.wrong{border-color:var(--weak);color:var(--weak);text-decoration:line-through;opacity:1}
+.chip:disabled:not([aria-pressed="true"]):not(.wrong){opacity:.72}
+.chip.wrong{border-color:var(--weak);color:var(--warn-ink);text-decoration:line-through}
 .gloss{display:block;columns:2 300px;column-gap:28px}
 .gloss div{break-inside:avoid;margin-bottom:10px}
 .gloss dt{font:600 14px var(--body);white-space:normal}
@@ -135,7 +135,8 @@ dd{margin:0;color:var(--muted)}
 .pf .m{fill:var(--muted)}
 .pf .w{fill:var(--weak)}
 .pf line{stroke:var(--muted);stroke-width:1}
-.pf rect{fill:var(--line)}
+.pf rect{fill:var(--line);stroke:var(--muted);stroke-width:1}
+#units-note{white-space:normal}
 .pf rect.w{fill:var(--weak)}
 .limits{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--weak);border-radius:14px;padding:14px 18px}
 .limits p{margin:0;max-width:75ch}
@@ -160,18 +161,20 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 @media print{
   @page{margin:10mm}
   .wrap,dialog{display:none!important}
-  body{background:#fff;color:#000;font-size:9pt;line-height:1.35}
+  body{background:#fff;color:#000;font-size:8pt;line-height:1.3}
   #fieldcard{display:block;columns:2;column-gap:8mm}
   #fieldcard h1{font:600 14pt var(--display);margin:0 0 3mm;column-span:all}
-  #fieldcard section{break-inside:avoid;margin:0 0 4mm}
+  #fieldcard section{margin:0 0 3mm}
+  #fieldcard h2,#fieldcard h3{break-after:avoid}
+  #fieldcard li,#fieldcard p,#fieldcard dt,#fieldcard dd{break-inside:avoid}
   #fieldcard h2{font:600 11pt var(--display);margin:0 0 1mm;border-bottom:.3mm solid #000}
-  #fieldcard h3{font:600 9pt var(--body);margin:1.5mm 0 .5mm}
+  #fieldcard h3{font:600 8pt var(--body);margin:1.5mm 0 .5mm}
   #fieldcard ol,#fieldcard ul{margin:0;padding-left:1.3em;display:block}
   #fieldcard p{margin:0 0 1mm}
   #fieldcard dl{gap:.5mm 3mm}
-  #fieldcard dt{font-size:8.5pt}
+  #fieldcard dt{font-size:7.6pt}
   #fieldcard dd{color:#000}
-  #fieldcard .fine{column-span:all;font-size:8pt;border-top:.3mm solid #000;padding-top:1.5mm;margin-top:2mm}
+  #fieldcard .fine{column-span:all;font-size:7.5pt;border-top:.3mm solid #000;padding-top:1.5mm;margin-top:2mm}
 }
 </style>
 </head>
@@ -217,7 +220,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       <div class="variants" id="variants" hidden></div>
       <div class="quiz" id="quiz" hidden>
         <p class="qprompt" id="q-prompt"></p>
-        <div class="variants" id="q-opts"></div>
+        <div class="variants" id="q-opts" role="group" aria-labelledby="q-prompt"></div>
         <p id="q-feed" aria-live="polite"></p>
         <div class="variants">
           <button class="btn" id="q-next" type="button" hidden>Next one</button>
@@ -231,8 +234,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <button class="btn" id="print" type="button">Print field card</button>
         <span class="stepno" id="units-note" hidden>Results are still written in centimetres.</span>
         <div class="seg" role="group" aria-label="Units">
-          <button class="chip" id="u-cm" type="button" aria-pressed="true" aria-label="Centimetres">cm</button>
-          <button class="chip" id="u-in" type="button" aria-pressed="false" aria-label="Inches">in</button>
+          <button class="chip" id="u-cm" type="button" aria-pressed="true" aria-label="cm, centimetres">cm</button>
+          <button class="chip" id="u-in" type="button" aria-pressed="false" aria-label="in, inches">in</button>
         </div>
       </div>
     </div>
@@ -290,7 +293,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   </section>
 
   <footer class="foot">
-    <p>Made by <a href="https://github.com/Londopy">Londopy</a>. Works offline once it has loaded.</p>
+    <p>Made by <a href="https://github.com/Londopy">Londopy</a><span id="offline-note" hidden>. Works offline once it has loaded.</span></p>
     <nav aria-label="About this page">
       <a href="#disclaimer" id="disclaimer-link">Disclaimer</a>
       <a href="https://github.com/Londopy/snow-pit-tests">Source on GitHub</a>
@@ -327,7 +330,7 @@ const ease=p=>p*p*(3-2*p);
 const lerp=(a,b,p)=>a+(b-a)*p;
 const stageName=n=>n<=10?'from the wrist':n<=20?'from the elbow':'from the shoulder';
 // storage is blocked in some private modes; a setting then just does not stick
-const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+const store={get(k){try{return localStorage.getItem('snow-pit-tests.'+k);}catch(e){return null;}},set(k,v){try{localStorage.setItem('snow-pit-tests.'+k,v);}catch(e){}}};
 
 /* ---------- units ---------- */
 let units=store.get('units')==='in'?'in':'cm';
@@ -546,14 +549,17 @@ const FORMS={
 };
 // returns [the line to write down, what it means]; an empty line means something still needs filling in
 function builderResult(){
-  const test=$('b-test').value, val=id=>$(id).value, int=id=>parseInt(val(id),10);
+  const test=$('b-test').value, val=id=>$(id).value;
+  const int=id=>{const n=Number(val(id)); return val(id)!==''&&Number.isInteger(n)?n:NaN;};
   const show=(id,on)=>{$(id).closest('label').hidden=!on;};
-  const depth=int('b-depth'), down=depth>0?' down '+depth:'';
+  const depth=val('b-depth')===''&&!$('b-depth').validity.badInput?null:int('b-depth'), down=depth>0?' down '+depth:'';
+  const badDepth=depth!==null&&!(depth>0)&&['','Enter the depth as a whole number of centimetres, or leave it empty.'];
   if(test==='ct'||test==='dt'){
     const P=test.toUpperCase(), when=val('b-when'), tap=int('b-tap'), ch=CHARS.find(c=>c[0]===val('b-char'));
     const how=ch[1].charAt(0).toUpperCase()+ch[1].slice(1)+'.'+(ch[0]==='SP'||ch[0]==='SC'?' Sudden fractures are the ones to take most seriously.':'');
     show('b-tap',when==='tap'); show('b-char',when!=='no'); show('b-depth',when!=='no');
     if(when==='no') return [P+'N','No fracture in 30 taps.'];
+    if(badDepth) return badDepth;
     if(when==='iso') return [P+'V ('+ch[0]+')'+down,'Very easy: it fractured before any taps. '+how];
     if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
     const k=tap<=10?0:tap<=20?1:2;
@@ -563,6 +569,7 @@ function builderResult(){
     const when=val('b-when'), tap=int('b-tap'), tapped=when==='P'||when==='N';
     show('b-tap',tapped); show('b-depth',when!=='X');
     if(when==='X') return ['ECTX','No fracture in 30 taps.'];
+    if(badDepth) return badDepth;
     if(when==='PV') return ['ECTPV'+down,'The fracture crossed the whole column while you were isolating it. Treat similar slopes as suspect.'];
     if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
     return ['ECT'+when+tap+down,when==='P'?'The fracture started on tap '+tap+' and crossed the whole column. It both started and travelled, so treat similar slopes as suspect.':
@@ -571,14 +578,16 @@ function builderResult(){
   if(test==='rb'){
     const score=int('b-score'), said=RB_SAID[score-1].charAt(0).toUpperCase()+RB_SAID[score-1].slice(1);
     show('b-rel',score<7); show('b-depth',score<7);
-    return score===7?['RB7',said+'.']:['RB'+score+', '+val('b-rel')+(down?','+down:''),said+', and '+$('b-rel').selectedOptions[0].textContent+' released.'];
+    if(score===7) return ['RB7',said+'.'];
+    return badDepth||['RB'+score+', '+val('b-rel')+(down?','+down:''),said+', and '+$('b-rel').selectedOptions[0].textContent+' released.'];
   }
+  if(badDepth) return badDepth;
   const cut=int('b-cut'), len=int('b-len'), res=val('b-res'), pct=Math.round(cut/len*100);
   if(!(len>=30)) return ['','Enter the column length, 30 cm or more.'];
   if(!(cut>=1&&cut<=len)) return ['','Enter a saw cut between 1 cm and the column length.'];
   return ['PST '+cut+'/'+len+' ('+res+')'+down,res==='SF'?'The slab broke before the fracture reached the end of the column.':
     res==='ARR'?'The fracture stopped on its own after '+pct+'% of the column was cut.':
-    pct<50?'It ran to the end after '+pct+'% of the column was cut. Under half, and to the end, means propagation is likely.':
+    cut*2<len?'It ran to the end after '+pct+'% of the column was cut. Under half, and to the end, means propagation is likely.':
     'It ran to the end, but only after '+pct+'% of the column was cut.'];
 }
 function updateBuilder(){
@@ -633,7 +642,7 @@ const first=fromHash()||{i:STEPS.findIndex(s=>s.id==='ect')};
 load(first.i);
 setUnits(units);
 // the offline cache is a bonus: the page works the same without it
-if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').then(()=>{$('offline-note').hidden=false;},()=>{});
 if(location.hash==='#disclaimer') disclaimer.showModal();
 const view=$('view'), canvas=$('c');
 let renderer=null;
@@ -1061,7 +1070,7 @@ const labelsBox=$('labels'), hud=$('hud'), badge=$('badge'), scrub=$('scrub'), p
   variantsBox=$('variants'), ticks=$('ticks'), stepno=$('stepno'), hint=$('hint'), speedBtn=$('speed');
 const wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
 
-const quiz={on:false,done:false,right:0,asked:0,code:''};
+const quiz={on:false,done:false,ok:false,right:0,asked:0,code:''};
 const qBox=$('quiz'), qOpts=$('q-opts'), qStart=$('quiz-start');
 function clearRoot(){
   root.traverse(o=>{if(o.geometry)o.geometry.dispose();});
@@ -1121,12 +1130,13 @@ function ask(){
   codes.forEach(c=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=c;
     b.addEventListener('click',()=>answer(b,c)); qOpts.appendChild(b);});
 }
+const feedback=()=>(quiz.ok?'Right. ':'Not quite, it is '+quiz.code+'. ')+U(inst.badge(inst.dur).text);
 function answer(btn,code){
   const ok=code===quiz.code;
   quiz.done=true; quiz.asked++; if(ok) quiz.right++;
   [...qOpts.children].forEach(b=>{b.disabled=true; b.setAttribute('aria-pressed',b.textContent===quiz.code?'true':'false');});
   if(!ok) btn.classList.add('wrong');
-  $('q-feed').textContent=(ok?'Right. ':'Not quite, it is '+quiz.code+'. ')+U(inst.badge(inst.dur).text);
+  quiz.ok=ok; $('q-feed').textContent=feedback();
   $('q-score').textContent=quiz.right+' of '+quiz.asked+' right';
   t=inst.dur; playing=false;
   $('q-next').hidden=false; $('q-next').focus();
@@ -1136,11 +1146,12 @@ function startQuiz(){
   ask(); history.replaceState(null,'','#quiz');
 }
 function endQuiz(){ quiz.on=false; qBox.hidden=true; qStart.hidden=false; }
-qStart.addEventListener('click',startQuiz);
-$('q-next').addEventListener('click',ask);
+qStart.addEventListener('click',()=>{ startQuiz(); qOpts.firstElementChild.focus(); });
+$('q-next').addEventListener('click',()=>{ ask(); qOpts.firstElementChild.focus(); });
 $('q-stop').addEventListener('click',()=>{ endQuiz(); renderVariants(STEPS[stepIndex]); history.replaceState(null,'','#'+here); qStart.focus(); });
 
-refresh=()=>{ inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); lastStep=-1; lastHud=lastBadge=null; };
+refresh=()=>{ inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); lastStep=-1; lastHud=lastBadge=null;
+  if(quiz.on&&quiz.done) $('q-feed').textContent=feedback(); };
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back=quiz.on?'#quiz':'#'+here; disclaimer.showModal(); } return; }
   if(location.hash==='#quiz'){ if(!quiz.on) startQuiz(); return; }

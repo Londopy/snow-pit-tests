@@ -18,11 +18,15 @@ Open it at **https://londo.me/snow-pit-tests/**.
 - Hand hardness profile
 - Compression test (CT), with sudden planar, sudden collapse, resistant planar,
   progressive compression and no-fracture outcomes
+- Deep tap test (DT), for a weak layer too deep for the compression test
 - Extended column test (ECT), with ECTP, ECTN, ECTX and ECTPV outcomes
+- Rutschblock (RB), with the block releasing on the second, fourth or sixth loading step,
+  or not at all
 - Propagation saw test (PST), with END, ARR and SF outcomes
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
-written down.
+written down. Below the tests there is a hardness profile of the example snowpack, a
+glossary and the list of sources.
 
 ## Using it
 
@@ -40,7 +44,21 @@ rotate it, and zoom with the buttons in its corner or a pinch.
 | `0`, with the 3D view focused | Reset the view |
 
 The address changes as you go, so a link opens the same test and result. For example,
-`https://londo.me/snow-pit-tests/#ect-n` opens the extended column test on ECTN.
+`https://londo.me/snow-pit-tests/#ect-n` opens the extended column test on ECTN. Copy link
+puts the current address on the clipboard.
+
+Under the timeline:
+
+- **Quiz me** plays a random test with the result hidden and asks what you would write
+  down. `#quiz` opens the page straight into it.
+- **Print field card** prints a one-page summary of how each test is built and recorded.
+- **cm / in** switches the dimensions between centimetres and inches. Recorded results
+  stay in centimetres, since that is how they are written.
+
+Further down, "Write down your own result" turns what you saw in a real pit into the
+field-book line, such as `CTM14 (SP) down 45`, and says what it means.
+
+The page works offline once it has loaded, which helps where the signal is poor.
 
 ## Run it locally
 
@@ -50,8 +68,8 @@ Open `index.html` in a browser, or serve the folder:
 python -m http.server 8000
 ```
 
-three.js (r128) and the fonts load from public CDNs, so the first load needs an internet
-connection.
+Opening the file directly works, but the offline cache needs the page to be served over
+HTTPS, so it only applies to the published site.
 
 ## How it works
 
@@ -59,11 +77,24 @@ Everything is in `index.html`: the styles, the notes for each test, and one scri
 builds the snowpack out of three.js boxes and moves the tools along a timeline. There is
 no build step. GitHub Pages serves the `main` branch as it is.
 
+three.js (r128) is in `vendor/` and the fonts (IBM Plex Sans, IBM Plex Mono, Space Grotesk)
+are in `fonts/`, each with its license, so the page makes no requests to other sites.
+`sw.js` caches the page and those files for offline use. If you change any of them, raise
+the cache number at the top of `sw.js` so old copies are cleared.
+
 ## Sources
 
-The compression test fracture types (SP, SC, RP, PC, BRK) follow the definitions in
-van Herwijnen and Jamieson, [Fracture Character in Compression Tests](https://arc.lib.montana.edu/snow-science/item/1073),
-International Snow Science Workshop, 2004.
+- American Avalanche Association, [Snow, Weather, and Avalanches: Observation Guidelines for Avalanche Programs in the United States](https://www.americanavalancheassociation.org/swag), 4th edition, 2022.
+- van Herwijnen and Jamieson, [Fracture Character in Compression Tests](https://arc.lib.montana.edu/snow-science/item/1073),
+  International Snow Science Workshop, 2004. The fracture types (SP, SC, RP, PC, BRK) follow its definitions.
+- Simenhois and Birkeland, [The Extended Column Test: A Field Test for Fracture Initiation and Propagation](https://arc.lib.montana.edu/snow-science/item/506),
+  International Snow Science Workshop, 2006.
+- Ross and Jamieson, [The propagation saw test: slope-scale validation and alternative test methods](https://www.cambridge.org/core/journals/journal-of-glaciology/article/propagation-saw-test-slope-scale-validation-and-alternative-test-methods/A2B6261AC3952557B18B284A5435CAC3),
+  Journal of Glaciology.
+- Jamieson and Johnston, [Rutschblock precision, technique variations and limitations](https://www.cambridge.org/core/journals/journal-of-glaciology/article/rutschblock-precision-technique-variations-and-limitations/F3B44E4485918BB2301E5476331147AB),
+  Journal of Glaciology.
+- Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/)
+  and [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/).
 
 ## Disclaimer
 

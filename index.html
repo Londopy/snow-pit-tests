@@ -212,6 +212,7 @@ dd{margin:0;color:var(--muted)}
 .pf rect{fill:var(--line);stroke:var(--muted);stroke-width:1}
 #units-note{white-space:normal}
 .pf rect.w{fill:var(--weak)}
+.pf text.w{fill:var(--warn-ink)}
 .limits{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--weak);border-radius:14px;padding:14px 18px}
 .limits p{margin:0;max-width:75ch}
 code{font-family:var(--mono);font-size:.92em}
@@ -256,17 +257,18 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   #pitsheet h2{font:600 12pt var(--display);margin:6mm 0 2mm;border-bottom:.3mm solid #000;break-after:avoid}
   #pitsheet p{margin:0 0 2mm}
   #pitsheet section{break-inside:avoid}
-  #pitsheet .pf{width:85mm}
+  #pitsheet .pf{width:70mm}
+  #pitsheet .cols{display:grid;grid-template-columns:auto 1fr;gap:2mm 7mm;align-items:start}
   #pitsheet .pf text,#pitsheet .signs li,#pitsheet .signs strong{fill:#000;color:#000}
   #pitsheet .pf .m{fill:#333}
   #pitsheet .pf line{stroke:#333}
   #pitsheet .pf rect{fill:#ddd;stroke:#333}
   #pitsheet .pf rect.w,#pitsheet .pf text.w{fill:#b8490f}
   #pitsheet ol{margin:0;padding-left:1.6em}
-  #pitsheet dl{gap:1mm 5mm;margin:3mm 0 0}
+  #pitsheet dl{grid-template-columns:auto 1fr auto 1fr;gap:1mm 5mm;margin:3mm 0 0}
   #pitsheet dt{font:600 10pt var(--body)}
   #pitsheet dd{color:#000}
-  #pitsheet .pf.marked{width:125mm}
+  #pitsheet .pf.marked{width:95mm}
   #pitsheet .pf line.g{stroke:#000}
   #pitsheet li{margin:0 0 1.5mm;break-inside:avoid}
   #pitsheet .fine{font-size:8pt;border-top:.3mm solid #000;padding-top:2mm;margin-top:6mm}
@@ -606,7 +608,8 @@ function profileSVG(layers,found=[]){
   const W=shown.length?Math.ceil(294+6.7*Math.max(...shown.map(m=>m.text.length))):274;
   low=0;
   const results=shown.map(m=>{const ty=Math.max(y(m.d),low+13); low=ty;
-    return '<line class="g" x1="'+(AX-6*STEP)+'" x2="'+AX+'" y1="'+y(m.d)+'" y2="'+y(m.d)+'"/><line class="g" x1="268" x2="284" y1="'+y(m.d)+'" y2="'+ty+'"/>'+
+    const w=Math.max(...layers.filter(l=>l.a<=m.d&&m.d<=l.b).map(l=>(HARD.indexOf(l.h)+1)*STEP));
+    return '<line class="g" x1="'+(AX-w-6)+'" x2="'+AX+'" y1="'+y(m.d)+'" y2="'+y(m.d)+'"/><line class="g" x1="268" x2="284" y1="'+y(m.d)+'" y2="'+ty+'"/>'+
       '<text class="r" x="288" y="'+(ty+4)+'">'+esc(m.text)+'</text>';}).join('');
   return '<svg class="pf'+(shown.length?' marked':'')+'" viewBox="0 0 '+W+' 258" role="img" aria-label="Hardness profile. '+said+'.'+
     (shown.length?' Test results: '+shown.map(m=>esc(m.text)+' at '+depth(m.d)+' '+units).join('; ')+'.':'')+'">'+
@@ -1203,7 +1206,8 @@ function meterStop(msg){
   clearTimeout(tilt.waiting); window.removeEventListener('devicemotion',meterRead); tilt=null;
   $('meter-live').hidden=true; $('meter-start').hidden=false; $('meter-msg').textContent=msg;
 }
-$('meter-start').hidden=!window.DeviceMotionEvent;
+// a laptop has the event but no sensor behind it, so the button is for touch devices
+$('meter-start').hidden=!window.DeviceMotionEvent||!navigator.maxTouchPoints;
 $('meter-start').addEventListener('click',async()=>{
   // iPhones ask before a page may read the sensor, and only from a tap
   if(DeviceMotionEvent.requestPermission){
@@ -1419,8 +1423,8 @@ function printPit(){
   $('pitsheet').innerHTML='<h1>Pit notes</h1>'+(pit.date?'':'<p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>')+
     (head?'<dl>'+head+'</dl>':'')+
     '<section><h2>Obvious signs</h2><p>'+(seen?seen.charAt(0).toUpperCase()+seen.slice(1)+'.':'None noted.')+'</p></section>'+
-    (layers.length?'<section><h2>Profile</h2>'+profileSVG(layers,marks)+'<p><code>'+profileLine(layers)+'</code></p>'+
-      (layers.length>1?U(signsHTML(layers))+'<p>'+SIGNS_NOTE+'</p>':'')+'</section>':'')+
+    (layers.length?'<section><h2>Profile</h2><div class="cols">'+profileSVG(layers,marks)+
+      '<div>'+(layers.length>1?U(signsHTML(layers))+'<p>'+SIGNS_NOTE+'</p>':'')+'</div></div><p><code>'+profileLine(layers)+'</code></p></section>':'')+
     (temps.length>1?'<section><h2>Temperatures</h2><p><code>'+temps.map(x=>x.d+' cm '+x.t+' °C').join('; ')+'</code></p>'+gradientsHTML(temps)+'</section>':'')+
     (log.length?'<section><h2>Test results</h2><ol>'+log.map(e=>'<li>'+esc(stamp(e.t))+': <code>'+esc(e.line)+'</code>'+(e.note?'<br>'+esc(e.note):'')+'</li>').join('')+'</ol></section>':'')+
     '<p class="fine">One pit is one point on one slope. Use it to look for reasons to back off, never as permission to ski or ride a slope. londo.me/snow-pit-tests</p>';

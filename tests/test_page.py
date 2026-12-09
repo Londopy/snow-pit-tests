@@ -173,3 +173,7 @@ def test_page_opens_offline_after_one_visit(page, context, load):
     play_to_end(page)
     assert page.text_content("#bcode").startswith("ECTP")
     assert page.evaluate("document.fonts.check('16px \"IBM Plex Sans\"')")
+
+
+def test_slope_meter_is_not_offered_without_a_touch_screen(page):
+    assert page.is_hidden("#meter-start")

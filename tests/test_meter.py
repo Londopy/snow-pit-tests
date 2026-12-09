@@ -5,10 +5,13 @@ import pytest
 GRAVITY = 9.81
 
 
-@pytest.fixture(autouse=True)
-def motion_allowed(context):
-    # what tapping Allow does on a phone
-    context.grant_permissions(["accelerometer", "gyroscope"])
+@pytest.fixture
+def context(browser):
+    """A phone: the meter is only offered on touch screens. Permission is what tapping Allow gives."""
+    ctx = browser.new_context(has_touch=True, viewport={"width": 390, "height": 800})
+    ctx.grant_permissions(["accelerometer", "gyroscope"])
+    yield ctx
+    ctx.close()
 
 
 def start(page):
@@ -80,3 +83,4 @@ def test_refused_motion_permission_is_explained(context, load):
     page.wait_for_function("document.getElementById('meter-msg').textContent.includes('refused')")
     tilt(page, 35)
     assert not page.is_visible("#meter-live")
+

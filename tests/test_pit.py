@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 
 def example_profile(page):
     page.click("#p-example")
@@ -70,21 +72,32 @@ def test_snow_warmer_than_freezing_is_refused(page):
     assert page.locator("#t-out li").count() == 0
 
 
-def test_print_sheet_holds_the_whole_pit_on_one_page(page):
-    page.fill("#h-place", "North bowl")
+@pytest.mark.parametrize("paper", ["A4", "Letter"])
+def test_print_sheet_holds_a_full_pit_on_one_page(page, paper):
+    page.fill("#h-place", "North bowl, below the col")
+    page.fill("#h-date", "2026-12-08")
+    page.select_option("#h-aspect", "NE")
+    page.fill("#h-elevation", "2100 m")
+    page.fill("#h-slope_angle", "36")
+    page.select_option("#h-sky", "few clouds")
+    page.select_option("#h-wind", "light")
+    page.fill("#h-notes", "Dug below the rollover, five metres from the skin track.")
     page.check("#sign-wind")
+    page.check("#sign-whumpf")
     example_profile(page)
-    line = log_result(page, 45)
-    set_temps(page, [(0, -12), (20, -8)])
+    lines = []
+    for depth in (45, 47, 85):
+        page.fill("#b-note", "clean and fast")
+        lines.append(log_result(page, depth))
+    set_temps(page, [(0, -12), (20, -8), (40, -7), (120, -1)])
     page.evaluate("window.print = () => {}")
     page.click("#pit-print")
     page.emulate_media(media="print")
     sheet = page.inner_text("#pitsheet")
-    for part in ("North bowl", "Wind loading.", "Profile", "Temperatures", "2.0 °C per 10 cm", line):
+    for part in ["North bowl, below the col", "36 degrees", "Whumpfing or collapsing, wind loading.", "45 cm down: 5 of 5.", "2.0 °C per 10 cm", "never as permission", *lines]:
         assert part in sheet
     assert not page.is_visible(".wrap")
-    pdf = page.pdf(format="A4")
-    assert len(re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1
+    assert len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(format=paper))) == 1
 
 
 def test_new_pit_needs_two_presses_and_clears_everything(page, load):

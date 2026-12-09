@@ -168,6 +168,16 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .signlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin:0 0 10px}
 .signlist .check{color:var(--ink);font-size:15px}
 #h-signs-read{margin:0 0 4px;color:var(--muted)}
+#meter{margin-top:12px}
+#meter-angle{display:block;font:600 44px/1 var(--display);font-variant-numeric:tabular-nums;margin:10px 0 6px}
+.tilt{display:block;width:100%;max-width:420px;height:auto}
+.tilt rect{fill:var(--line)}
+.tilt rect.w{fill:var(--weak)}
+.tilt line{stroke:var(--ink);stroke-width:3}
+.tilt text{font:400 11px var(--body);fill:var(--muted)}
+#meter-read{margin:6px 0 0}
+#meter-msg{margin:8px 0 0;color:var(--muted)}
+#meter-msg:empty{display:none}
 #p-line{flex:1;min-width:200px;min-height:42px;font:500 14px var(--mono);background:var(--bg);border:1px solid var(--line);
   border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
@@ -340,6 +350,24 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <label>Sky<select id="h-sky"><option value="">not noted</option><option>clear</option><option>few clouds</option><option>partly cloudy</option><option>mostly cloudy</option><option>overcast</option><option>obscured</option></select></label>
         <label>Wind<select id="h-wind"><option value="">not noted</option><option>calm</option><option>light</option><option>moderate</option><option>strong</option><option>extreme</option></select></label>
         <label class="wide">Notes<input id="h-notes" type="text" maxlength="200" autocomplete="off"></label>
+      </div>
+      <div id="meter">
+        <button class="btn" id="meter-start" type="button">Measure the slope with this phone</button>
+        <div id="meter-live" hidden>
+          <p class="sub">Lay a ski pole on the snow pointing straight down the slope, at its steepest part, and hold the long edge of the phone along the pole.</p>
+          <output id="meter-angle" aria-live="off"></output>
+          <svg class="tilt" viewBox="0 0 300 30" aria-hidden="true">
+            <rect x="0" y="4" width="300" height="8"/><rect class="w" x="150" y="4" width="100" height="8"/>
+            <line id="meter-needle" x1="0" x2="0" y1="0" y2="16"/>
+            <text x="0" y="28">0°</text><text x="150" y="28" text-anchor="middle">30°</text><text x="250" y="28" text-anchor="middle">50°</text><text x="300" y="28" text-anchor="end">60°</text>
+          </svg>
+          <p id="meter-read"></p>
+          <div class="bout">
+            <button class="btn" id="meter-use" type="button">Use this angle</button>
+            <button class="btn" id="meter-stop" type="button">Stop</button>
+          </div>
+        </div>
+        <p id="meter-msg" role="status"></p>
       </div>
       <h3 class="gap" id="signs-title">Obvious signs today</h3>
       <p class="sub">Any one of these outranks a clean test result. Most avalanches happen when at least one of them is present.</p>
@@ -1022,6 +1050,48 @@ renderLog();
 // another tab of this page added or removed an entry
 window.addEventListener('storage',e=>{ if(e.key==='snow-pit-tests.log'){ log=cleanLog(saved('log')); renderLog(); } });
 twice($('pit-new'),()=>{ pit=cleanPit(null); log=[]; waiting=null; renderPit(); renderLog(); prof.set([]); temp.set([]); fileSay(''); $('h-place').focus(); });
+
+/* ---------- slope angle from the phone's tilt sensor ---------- */
+// how far the phone's long edge is from level, from the pull of gravity along its three axes
+const tiltAngle=(x,y,z)=>Math.asin(Math.min(1,Math.abs(y)/Math.hypot(x,y,z)))*180/Math.PI;
+const slopeNote=a=>a<30?'Under 30 degrees. Slab avalanches rarely start on slopes this gentle, but a steeper slope above or beside you can still release.':
+  a<=50?'Between 30 and 50 degrees, where most slab avalanches start.':
+  'Over 50 degrees. Slopes this steep usually shed snow too often to build big slabs, but they are still avalanche terrain.';
+let tilt=null;
+function meterRead(e){
+  const a=e.accelerationIncludingGravity;
+  // nothing to measure against while the sensor reports no gravity
+  if(!a||a.x==null||Math.hypot(a.x,a.y,a.z)<1) return;
+  clearTimeout(tilt.waiting);
+  // gravity is smoothed so a shaky hand does not make the number jump
+  tilt.g=tilt.g?tilt.g.map((v,i)=>v+.2*([a.x,a.y,a.z][i]-v)):[a.x,a.y,a.z];
+  tilt.angle=Math.round(tiltAngle(...tilt.g));
+  $('meter-live').hidden=false; $('meter-msg').textContent='';
+  $('meter-angle').textContent=tilt.angle+'°';
+  $('meter-read').textContent=slopeNote(tilt.angle);
+  const x=Math.min(60,tilt.angle)*5; $('meter-needle').setAttribute('x1',x); $('meter-needle').setAttribute('x2',x);
+}
+function meterStop(msg){
+  if(!tilt) return;
+  clearTimeout(tilt.waiting); window.removeEventListener('devicemotion',meterRead); tilt=null;
+  $('meter-live').hidden=true; $('meter-start').hidden=false; $('meter-msg').textContent=msg;
+}
+$('meter-start').hidden=!window.DeviceMotionEvent;
+$('meter-start').addEventListener('click',async()=>{
+  // iPhones ask before a page may read the sensor, and only from a tap
+  if(DeviceMotionEvent.requestPermission){
+    const ok=await DeviceMotionEvent.requestPermission().then(r=>r==='granted',()=>false);
+    if(!ok){ $('meter-msg').textContent='Motion access was refused, so the page cannot read the tilt. Allow it in the browser settings, or type the angle in.'; return; }
+  }
+  tilt={waiting:setTimeout(()=>meterStop('This device is not reporting its tilt. Measure with an inclinometer and type the angle in.'),2500)};
+  $('meter-start').hidden=true; $('meter-msg').textContent='Waiting for the tilt sensor.';
+  window.addEventListener('devicemotion',meterRead);
+});
+$('meter-use').addEventListener('click',()=>{
+  pit.slope_angle=$('h-slope_angle').value=String(tilt.angle); updatePit();
+  meterStop('Slope angle set to '+pit.slope_angle+' degrees.'); $('h-slope_angle').focus();
+});
+$('meter-stop').addEventListener('click',()=>{ meterStop(''); $('meter-start').focus(); });
 
 /* ---------- a pit as a .londopy file ---------- */
 // A .londopy file is a zip: londopy.toml first and stored, saying which app and what kind, then the payload, here pit.toml.

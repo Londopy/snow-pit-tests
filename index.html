@@ -121,14 +121,41 @@ li[aria-current] .steplink{font-weight:600;color:var(--accent)}
 .sub{margin:0 0 12px;color:var(--muted);max-width:70ch}
 .bform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
 .bfields{display:contents}
-.bform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-.bform select,.bform input{font:400 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);
+.bform label,.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.bform select,.bform input,.field select,.field input{font:400 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);
   border-radius:8px;padding:8px 10px;min-width:0;width:100%}
 .bform select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bout{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
 #b-line{flex:1;min-width:200px;min-height:42px;font:500 17px var(--mono);background:var(--bg);border:1px solid var(--line);
   border-radius:8px;padding:8px 12px}
 #b-read{margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.card h3{font:600 14px var(--body);margin:0 0 6px}
+.bnote{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.bnote .field{flex:1;min-width:200px}
+.loglist{list-style:none;margin:0 0 4px;padding:0;display:block}
+.loglist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.loglist time{font:400 12px var(--mono);color:var(--muted)}
+.loglist code{font-size:15px;font-weight:500;overflow-wrap:anywhere}
+.loglist span{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.prow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.6fr) minmax(0,1fr) 36px;gap:8px 12px;align-items:end;margin-bottom:8px}
+@media (min-width:561px){.prow+.prow .field span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media (max-width:560px){
+  .prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+  .prow .ibtn{grid-column:3;grid-row:1}
+  .loglist li{grid-template-columns:minmax(0,1fr) auto}
+  .loglist time{grid-column:1/-1}
+}
+.pout{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:10px 30px;align-items:start;margin-top:6px}
+@media (max-width:700px){.pout{grid-template-columns:minmax(0,1fr)}}
+.signs{list-style:none;padding:0;margin:0 0 10px}
+.card .signs{padding:0;gap:4px;margin:0 0 10px}
+.signs li{color:var(--muted)}
+.signs strong{color:var(--ink);font-weight:600}
+#p-msg:empty{display:none}
+#p-msg{color:var(--warn-ink);margin:0 0 8px}
+#p-line{flex:1;min-width:200px;min-height:42px;font:500 14px var(--mono);background:var(--bg);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .seg{display:flex;margin-left:auto}
 .seg .chip{border-radius:0}
@@ -169,7 +196,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 .dlg-head h2{font:600 18px var(--display);margin:0}
 .dlg-body{padding:16px 18px 8px}
 .dlg-body p{margin:0 0 10px;max-width:68ch}
-#fieldcard{display:none}
+#fieldcard,#pitsheet{display:none}
 @media print{
   @page{margin:10mm}
   .wrap,dialog{display:none!important}
@@ -187,6 +214,21 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   #fieldcard dt{font-size:7.6pt}
   #fieldcard dd{color:#000}
   #fieldcard .fine{column-span:all;font-size:7.5pt;border-top:.3mm solid #000;padding-top:1.5mm;margin-top:2mm}
+  [data-print="pit"] #fieldcard{display:none}
+  [data-print="pit"] #pitsheet{display:block;font-size:10pt;line-height:1.4}
+  #pitsheet h1{font:600 16pt var(--display);margin:0}
+  #pitsheet h2{font:600 12pt var(--display);margin:6mm 0 2mm;border-bottom:.3mm solid #000;break-after:avoid}
+  #pitsheet p{margin:0 0 2mm}
+  #pitsheet section{break-inside:avoid}
+  #pitsheet .pf{width:85mm}
+  #pitsheet .pf text,#pitsheet .signs li,#pitsheet .signs strong{fill:#000;color:#000}
+  #pitsheet .pf .m{fill:#333}
+  #pitsheet .pf line{stroke:#333}
+  #pitsheet .pf rect{fill:#ddd;stroke:#333}
+  #pitsheet .pf rect.w,#pitsheet .pf text.w{fill:#b8490f}
+  #pitsheet ol{margin:0;padding-left:1.6em}
+  #pitsheet li{margin:0 0 1.5mm;break-inside:avoid}
+  #pitsheet .fine{font-size:8pt;border-top:.3mm solid #000;padding-top:2mm;margin-top:6mm}
 }
 </style>
 </head>
@@ -278,6 +320,40 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       <button class="btn" id="b-copy" type="button" aria-live="polite">Copy</button>
     </div>
     <p class="sub" id="b-read" aria-live="polite"></p>
+    <form class="bnote" id="b-logform">
+      <label class="field"><span>Note for the log (optional)</span><input id="b-note" type="text" maxlength="80" autocomplete="off"></label>
+      <button class="btn" id="b-add" type="submit" aria-live="polite">Add to log</button>
+    </form>
+  </section>
+
+  <section class="card" id="log" aria-labelledby="log-title">
+    <h2 id="log-title">Pit log</h2>
+    <p class="sub">Results you add are kept in this browser, on this device only.</p>
+    <p id="log-empty">Nothing logged yet. Fill in a result above and press Add to log.</p>
+    <ol class="loglist" id="log-list"></ol>
+    <div class="bout" id="log-tools" hidden>
+      <button class="btn" id="log-copy" type="button" aria-live="polite">Copy all</button>
+      <button class="btn" id="log-print" type="button">Print log and profile</button>
+      <button class="btn" id="log-clear" type="button" aria-live="polite">Clear the log</button>
+    </div>
+  </section>
+
+  <section class="card" id="profile" aria-labelledby="profile-title">
+    <h2 id="profile-title">Draw your own profile</h2>
+    <p class="sub">Enter each layer from the surface down: where it ends, how hard it is, and the grain type and size if you looked. Depths are in centimetres, the way they are recorded.</p>
+    <form id="pform"><div id="p-rows"></div></form>
+    <div class="bout">
+      <button class="btn" id="p-add" type="button">Add a layer</button>
+      <button class="btn" id="p-example" type="button">Start from the example pit</button>
+      <button class="btn" id="p-clear" type="button" aria-live="polite">Clear the profile</button>
+    </div>
+    <p id="p-msg" aria-live="polite"></p>
+    <div class="pout" id="p-out"></div>
+    <div class="bout">
+      <output id="p-line" for="pform"></output>
+      <button class="btn" id="p-copy" type="button" aria-live="polite">Copy</button>
+      <button class="btn" id="p-print" type="button">Print</button>
+    </div>
   </section>
 
   <section class="card" id="glossary" aria-labelledby="glossary-title">
@@ -328,6 +404,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 </div>
 
 <div id="fieldcard"></div>
+<div id="pitsheet"></div>
 
 <dialog id="disclaimer" aria-labelledby="disclaimer-title">
   <div class="dlg-head">
@@ -378,27 +455,49 @@ const LAYERS=[
 // the deep tap test needs a weak layer too deep to tap from the surface: 95 cm down, under the old crust
 const DW0=.22, DW1=.25;
 const DEEP=[{y0:0,y1:DW0,col:0xaebfce},{y0:DW0,y1:DW1,col:0xe8743b},{y0:DW1,y1:.35,col:0xaebfce}].concat(LAYERS.slice(1));
-const HARD=['F','4F','1F','P','K'];
-const PROFILE=[ // top-down, depths in cm
-  {a:0,b:15,h:'F',name:'new snow'},{a:15,b:45,h:'1F',name:'wind slab'},{a:45,b:48,h:'F',name:'weak layer',weak:true},
-  {a:48,b:85,h:'4F',name:'rounded grains'},{a:85,b:120,h:'P',name:'old melt-freeze'}
+const HARD=['F','4F','1F','P','K','I'];
+const GRAINS=[['PP','new snow'],['DF','broken-down snow'],['RG','rounded grains'],['FC','facets'],['DH','depth hoar'],['SH','surface hoar'],
+  ['MF','melt forms'],['IF','ice']];
+const PERSISTENT=['FC','DH','SH'];
+const PROFILE=[ // top-down, depths in cm, grain size in mm
+  {a:0,b:15,h:'F',g:'PP',s:1,name:'new snow'},{a:15,b:45,h:'1F',g:'RG',s:.5,name:'wind slab'},{a:45,b:48,h:'F',g:'FC',s:2,name:'weak layer'},
+  {a:48,b:85,h:'4F',g:'RG',s:1,name:'rounded grains'},{a:85,b:120,h:'P',g:'MF',s:1.5,name:'old melt-freeze'}
 ];
+const grainName=g=>(GRAINS.find(x=>x[0]===g)||['',''])[1];
 
 /* ---------- notes ---------- */
 // The usual field-book drawing: depth runs down the page and harder layers reach further left.
-function profileHTML(){
-  const AX=118, STEP=21, TOP=22, K=1.8, y=d=>TOP+d*K, depth=d=>units==='in'?inch(d):d;
-  const bars=PROFILE.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP;
-    return '<rect'+(l.weak?' class="w"':'')+' x="'+(AX-w)+'" y="'+y(l.a)+'" width="'+w+'" height="'+(l.b-l.a)*K+'"/>'+
-      '<text'+(l.weak?' class="w"':'')+' x="'+(AX+34)+'" y="'+(y((l.a+l.b)/2)+4)+'">'+l.name+'</text>';}).join('');
-  const ticks=[0,15,45,85,120].map(d=>'<line x1="'+AX+'" x2="'+(AX+5)+'" y1="'+y(d)+'" y2="'+y(d)+'"/>'+
+function profileSVG(layers){
+  const AX=132, STEP=21, TOP=22, D=layers[layers.length-1].b, K=216/D, y=d=>TOP+d*K, depth=d=>units==='in'?inch(d):d;
+  let low=0;
+  const bars=layers.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP, cls=PERSISTENT.includes(l.g)?' class="w"':'', ty=Math.max(y((l.a+l.b)/2)+4,low+13);
+    low=ty;
+    return '<rect'+cls+' x="'+(AX-w)+'" y="'+y(l.a)+'" width="'+w+'" height="'+(l.b-l.a)*K+'"/>'+
+      '<text'+cls+' x="'+(AX+34)+'" y="'+ty+'">'+(l.name||grainName(l.g))+'</text>';}).join('');
+  // a depth mark at every boundary, minus the ones that would print on top of their neighbour
+  const marks=[0];
+  layers.forEach(l=>{ if(y(l.b)-y(marks[marks.length-1])>=12) marks.push(l.b); });
+  if(marks[marks.length-1]!==D) marks.splice(marks.length>1?-1:marks.length,1,D);
+  const ticks=marks.map(d=>'<line x1="'+AX+'" x2="'+(AX+5)+'" y1="'+y(d)+'" y2="'+y(d)+'"/>'+
     '<text class="m" x="'+(AX+8)+'" y="'+(y(d)+4)+'">'+depth(d)+'</text>').join('');
-  const scale=HARD.map((h,i)=>'<text class="m" text-anchor="middle" x="'+(AX-(i+.5)*STEP)+'" y="'+(y(120)+16)+'">'+h+'</text>').join('');
-  const said=PROFILE.map(l=>depth(l.a)+' to '+depth(l.b)+' '+units+' '+l.h+', '+l.name).join('; ');
-  return '<svg class="pf" viewBox="0 0 260 258" role="img" aria-label="Hardness profile. '+said+'.">'+
+  const scale=HARD.map((h,i)=>'<text class="m" text-anchor="middle" x="'+(AX-(i+.5)*STEP)+'" y="'+(y(D)+16)+'">'+h+'</text>').join('');
+  const said=layers.map(l=>depth(l.a)+' to '+depth(l.b)+' '+units+' '+l.h+(l.name||l.g?', '+(l.name||grainName(l.g)):'')).join('; ');
+  return '<svg class="pf" viewBox="0 0 274 258" role="img" aria-label="Hardness profile. '+said+'.">'+
     '<text class="m" x="'+(AX+8)+'" y="12">'+units+' down</text>'+bars+
-    '<line x1="'+AX+'" x2="'+AX+'" y1="'+y(0)+'" y2="'+y(120)+'"/>'+ticks+scale+'</svg>'+
-    '<p style="margin:8px 0 0">Bars reach further left for harder snow. A long bar sitting on a short one is a slab over a weak layer.</p>';
+    '<line x1="'+AX+'" x2="'+AX+'" y1="'+y(0)+'" y2="'+y(D)+'"/>'+ticks+scale+'</svg>';
+}
+// McCammon and Schweizer's five structural checks, applied to each boundary between two layers
+const SIGNS=['in the top metre','softer layer 10 cm thick or less','hardness step of one or more','persistent grain type','grain size step of 1 mm or more'];
+function warningSigns(layers){
+  const thick=l=>l.b-l.a, persistent=l=>PERSISTENT.includes(l.g);
+  return layers.slice(1).map((lo,i)=>{
+    const up=layers[i], dh=HARD.indexOf(lo.h)-HARD.indexOf(up.h), soft=dh>0?up:dh<0?lo:thick(lo)<thick(up)?lo:up;
+    return {d:lo.a,found:[lo.a<=100,thick(soft)<=10,dh!==0,persistent(up)||persistent(lo),!!up.s&&!!lo.s&&Math.abs(up.s-lo.s)>=1]};
+  });
+}
+function signsHTML(layers){
+  return '<ul class="signs">'+warningSigns(layers).map(b=>{const said=SIGNS.filter((s,i)=>b.found[i]).join(', ');
+    return '<li><strong>'+b.d+' cm down: '+b.found.filter(Boolean).length+' of 5.</strong> '+(said?said.charAt(0).toUpperCase()+said.slice(1)+'.':'')+'</li>';}).join('')+'</ul>';
 }
 
 const NOTES={
@@ -424,12 +523,17 @@ hand:[
   '<li>Push into each layer with gentle, steady force. The largest thing that goes in names the hardness.</li>'+
   '<li>Work down the scale: fist (F), four fingers (4F), one finger (1F), pencil (P), knife (K). Ice (I) stops the knife.</li>'+
   '<li>Note the depth of each change and draw it. That drawing is the hardness profile.</li></ol>'],
- ['This pit\'s profile', profileHTML],
- ['What to look for',
-  '<ul><li>A harder layer sitting on a softer one. That is a slab over a weak layer.</li>'+
-  '<li>A jump of a full step or more between neighbouring layers.</li>'+
-  '<li>A thin, soft band in the top metre.</li>'+
-  '<li>Large, sugary or feathery grains (facets, depth hoar, surface hoar). These stay weak for a long time.</li></ul>']
+ ['This pit\'s profile',()=>profileSVG(PROFILE)+
+  '<p style="margin:8px 0 0">Bars reach further left for harder snow. A long bar sitting on a short one is a slab over a weak layer. Orange marks facets, depth hoar or surface hoar.</p>'],
+ ['Warning signs in the layers',()=>
+  '<p>At each boundary between two layers, check five things:</p>'+
+  '<ol><li>It is within 1 m of the surface.</li>'+
+  '<li>The softer of the two layers is 10 cm thick or less.</li>'+
+  '<li>The hardness changes by one step or more.</li>'+
+  '<li>Either layer is a persistent grain type: facets, depth hoar or surface hoar.</li>'+
+  '<li>The grain size changes by 1 mm or more.</li></ol>'+
+  '<p style="margin:10px 0 6px">In this pit:</p>'+signsHTML(PROFILE)+
+  '<p style="margin:0">The more of these meet at one boundary, the more it deserves a column test. No single sign is reliable, and a profile with few of them is not a safe slope.</p>']
 ],
 ct:[
  ['Build it',
@@ -669,7 +773,7 @@ function builderResult(){
 }
 function updateBuilder(){
   const r=builderResult();
-  $('b-line').textContent=r[0]; $('b-read').textContent=r[1]; $('b-copy').disabled=!r[0];
+  $('b-line').textContent=r[0]; $('b-read').textContent=r[1]; $('b-copy').disabled=$('b-add').disabled=!r[0];
 }
 $('b-test').innerHTML=Object.keys(FORMS).map(k=>'<option value="'+k+'">'+FORMS[k][0]+'</option>').join('');
 $('b-test').addEventListener('change',()=>{ $('b-fields').innerHTML=FORMS[$('b-test').value][1]; updateBuilder(); });
@@ -677,23 +781,128 @@ $('bform').addEventListener('input',e=>{ if(e.target.id!=='b-test') updateBuilde
 $('bform').addEventListener('submit',e=>e.preventDefault());
 $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
+/* ---------- your own profile and the pit log ---------- */
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function savedList(k){ try{ const v=JSON.parse(store.get(k)); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+// buttons that throw work away ask once: the first press arms them, a second press within a few seconds does it
+function twice(b,fn){
+  const label=b.textContent; let armed=0;
+  b.addEventListener('click',()=>{
+    if(armed){ clearTimeout(armed); armed=0; b.textContent=label; fn(); return; }
+    b.textContent='Press again to confirm';
+    armed=setTimeout(()=>{ armed=0; b.textContent=label; },4000);
+  });
+}
+const ROW_MAX=20, blank=()=>({b:'',h:'F',g:'',s:''}), text=v=>typeof v==='string'?v:'';
+let rows=savedList('profile').slice(0,ROW_MAX).map(r=>r&&typeof r==='object'?
+  {b:text(r.b),h:HARD.includes(r.h)?r.h:'F',g:GRAINS.some(x=>x[0]===r.g)?r.g:'',s:text(r.s)}:blank());
+if(!rows.length) rows=[blank()];
+const X_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+function renderRows(){
+  $('p-rows').innerHTML=rows.map((r,i)=>'<div class="prow">'+
+    '<label class="field"><span>Bottom depth (cm)<i class="vh">, layer '+(i+1)+'</i></span><input id="p-b-'+i+'" type="number" inputmode="decimal" min="1" max="1000"></label>'+
+    '<label class="field"><span>Hardness</span><select id="p-h-'+i+'">'+HARD.map(h=>'<option>'+h+'</option>').join('')+'</select></label>'+
+    '<label class="field"><span>Grain type</span><select id="p-g-'+i+'"><option value="">not noted</option>'+
+      GRAINS.map(g=>'<option value="'+g[0]+'">'+g[0]+', '+g[1]+'</option>').join('')+'</select></label>'+
+    '<label class="field"><span>Grain size (mm)</span><input id="p-s-'+i+'" type="number" inputmode="decimal" min="0.1" max="50" step="0.1"></label>'+
+    '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove layer '+(i+1)+'">'+X_ICON+'</button></div>').join('');
+  rows.forEach((r,i)=>{ for(const k of 'bhgs') $('p-'+k+'-'+i).value=r[k]; });
+  $('p-add').disabled=rows.length>=ROW_MAX;
+}
+// returns [the layers that are filled in properly, what is wrong with the first one that is not]
+function readProfile(){
+  const out=[]; let top=0;
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i], b=Number(r.b), s=Number(r.s);
+    if(r.b===''){ if(rows.slice(i).every(x=>x.b==='')) break; return [out,'Give layer '+(i+1)+' a bottom depth.']; }
+    if(!(b>top)) return [out,i?'Layer '+(i+1)+' has to end deeper than layer '+i+'.':'The first layer has to end below the surface.'];
+    if(b>1000) return [out,'Depths are in centimetres, 1000 at most.'];
+    out.push({a:top,b,h:r.h,g:r.g,s:s>0?s:null}); top=b;
+  }
+  return [out,''];
+}
+const profileLine=layers=>layers.map(l=>l.a+'-'+l.b+' '+l.h+(l.g?' '+l.g:'')+(l.s?' '+l.s+' mm':'')).join('; ');
+const SIGNS_NOTE='The more signs meet at one boundary, the more it deserves a column test. A profile with few of them is not a safe slope.';
+function updateProfile(){
+  const [layers,problem]=readProfile(), empty=rows.every(r=>r.b==='');
+  store.set('profile',JSON.stringify(rows));
+  $('p-msg').textContent=problem;
+  $('p-out').innerHTML=!layers.length?'<p class="sub">Give the first layer a bottom depth to see it drawn.</p>':profileSVG(layers)+'<div>'+
+    (layers.length>1?'<h3>Warning signs at each boundary</h3>'+U(signsHTML(layers))+'<p class="sub">'+SIGNS_NOTE+' Two of the five checks need the grain type and size.</p>':
+      '<p class="sub">Add a second layer to check the boundary between them.</p>')+'</div>';
+  $('p-line').textContent=profileLine(layers);
+  $('p-copy').disabled=$('p-print').disabled=!layers.length;
+  $('p-example').hidden=!empty; $('p-clear').hidden=empty&&rows.length===1;
+}
+function setRows(next,focus){ rows=next; renderRows(); updateProfile(); $(focus).focus(); }
+$('pform').addEventListener('submit',e=>e.preventDefault());
+$('pform').addEventListener('input',e=>{ const m=/^p-(\w)-(\d+)$/.exec(e.target.id); if(m){ rows[m[2]][m[1]]=e.target.value; updateProfile(); } });
+$('p-rows').addEventListener('click',e=>{
+  const b=e.target.closest('[data-remove]'); if(!b) return;
+  const i=Number(b.dataset.remove), next=rows.filter((r,j)=>j!==i);
+  setRows(next.length?next:[blank()],next.length?'p-b-'+Math.min(i,next.length-1):'p-b-0');
+});
+$('p-add').addEventListener('click',()=>setRows(rows.concat(blank()),'p-b-'+rows.length));
+$('p-example').addEventListener('click',()=>setRows(PROFILE.map(l=>({b:String(l.b),h:l.h,g:l.g,s:String(l.s)})),'p-b-0'));
+twice($('p-clear'),()=>setRows([blank()],'p-b-0'));
+renderRows(); updateProfile();
+
+let log=savedList('log').filter(e=>e&&typeof e.line==='string'&&typeof e.t==='number').map(e=>({t:e.t,line:e.line,note:text(e.note)}));
+const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function renderLog(){
+  store.set('log',JSON.stringify(log));
+  $('log-list').innerHTML=log.map((e,i)=>'<li><time datetime="'+new Date(e.t).toISOString()+'">'+esc(stamp(e.t))+'</time>'+
+    '<div><code>'+esc(e.line)+'</code>'+(e.note?'<span>'+esc(e.note)+'</span>':'')+'</div>'+
+    '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove '+esc(e.line)+' from the log">'+X_ICON+'</button></li>').join('');
+  $('log-empty').hidden=!!log.length; $('log-list').hidden=$('log-tools').hidden=!log.length;
+}
+$('b-logform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const line=$('b-line').textContent; if(!line) return;
+  log.push({t:Date.now(),line,note:$('b-note').value.trim()}); $('b-note').value=''; renderLog(); flash($('b-add'),'Added');
+});
+$('log-list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-remove]'); if(!b) return;
+  const i=Number(b.dataset.remove); log.splice(i,1); renderLog();
+  const left=$('log-list').querySelectorAll('[data-remove]'); (left[Math.min(i,left.length-1)]||$('b-add')).focus();
+});
+twice($('log-clear'),()=>{ log=[]; renderLog(); $('b-add').focus(); });
+renderLog();
+
+// the profile and the log print on their own sheet, in place of the field card
+function printPit(){
+  const [layers]=readProfile();
+  $('pitsheet').innerHTML='<h1>Pit notes</h1><p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>'+
+    (layers.length?'<section><h2>Profile</h2>'+profileSVG(layers)+'<p><code>'+profileLine(layers)+'</code></p>'+
+      (layers.length>1?U(signsHTML(layers))+'<p>'+SIGNS_NOTE+'</p>':'')+'</section>':'')+
+    (log.length?'<section><h2>Test results</h2><ol>'+log.map(e=>'<li>'+esc(stamp(e.t))+': <code>'+esc(e.line)+'</code>'+(e.note?'<br>'+esc(e.note):'')+'</li>').join('')+'</ol></section>':'')+
+    '<p class="fine">One pit is one point on one slope. londo.me/snow-pit-tests</p>';
+  document.documentElement.dataset.print='pit';
+  window.print();
+}
+window.addEventListener('afterprint',()=>{ delete document.documentElement.dataset.print; });
+$('p-print').addEventListener('click',printPit);
+$('log-print').addEventListener('click',printPit);
+
 let cur=0, refresh=()=>{};
 const LEAD=$('lead').textContent;
 function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); refresh();
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); updateProfile(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));
 $('print').addEventListener('click',()=>window.print());
 function flash(b,msg){ const was=b.dataset.label||(b.dataset.label=b.textContent); b.textContent=msg; setTimeout(()=>{b.textContent=was;},1600); }
 const copyBtn=$('copy');
-copyBtn.hidden=$('b-copy').hidden=!navigator.clipboard;
+copyBtn.hidden=$('b-copy').hidden=$('p-copy').hidden=$('log-copy').hidden=!navigator.clipboard;
 const copyText=(b,text)=>navigator.clipboard.writeText(text).then(()=>flash(b,'Copied'),()=>flash(b,'Could not copy'));
 copyBtn.addEventListener('click',()=>copyText(copyBtn,location.href));
 $('b-copy').addEventListener('click',()=>copyText($('b-copy'),$('b-line').textContent));
+$('p-copy').addEventListener('click',()=>copyText($('p-copy'),$('p-line').textContent));
+$('log-copy').addEventListener('click',()=>copyText($('log-copy'),log.map(e=>stamp(e.t)+'  '+e.line+(e.note?'  '+e.note:'')).join('\n')));
 function markTabs(i){
   cur=i;
   [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===i?'true':'false'); b.tabIndex=j===i?0:-1;});

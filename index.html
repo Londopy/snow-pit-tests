@@ -100,6 +100,17 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .quiz{display:flex;flex-direction:column;gap:8px}
 .quiz p{margin:0}
 .qprompt{font-weight:500}
+.seg.qmode{margin-left:0}
+.check{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.variants.long{flex-direction:column;align-items:stretch}
+.long .chip{white-space:normal;text-align:left;border-radius:10px}
+.steps summary{cursor:pointer;font:500 13px var(--body);color:var(--muted);width:fit-content;border-radius:6px}
+.steps summary:focus-visible,.steplink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.steps ol{margin:8px 0 0;padding-left:1.6em;display:flex;flex-direction:column;gap:2px}
+.steplink{font:inherit;color:var(--ink);background:none;border:0;padding:3px 6px;border-radius:6px;text-align:left;cursor:pointer}
+.steplink:hover{background:var(--bg)}
+li[aria-current] .steplink{font-weight:600;color:var(--accent)}
 .chip:disabled{cursor:default}
 .chip:disabled:not([aria-pressed="true"]):not(.wrong){opacity:.72}
 .chip.wrong{border-color:var(--weak);color:var(--warn-ink);text-decoration:line-through}
@@ -220,6 +231,13 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       </div>
       <div class="variants" id="variants" hidden></div>
       <div class="quiz" id="quiz" hidden>
+        <div class="variants">
+          <div class="seg qmode" role="group" aria-label="Quiz type">
+            <button class="chip" id="q-write" type="button" aria-pressed="true">Name the result</button>
+            <button class="chip" id="q-read" type="button" aria-pressed="false">Read the code</button>
+          </div>
+          <label class="check"><input type="checkbox" id="q-hard"> Hide the captions</label>
+        </div>
         <p class="qprompt" id="q-prompt"></p>
         <div class="variants" id="q-opts" role="group" aria-labelledby="q-prompt"></div>
         <p id="q-feed" aria-live="polite"></p>
@@ -229,6 +247,10 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
           <span class="stepno" id="q-score"></span>
         </div>
       </div>
+      <details class="steps" id="steps">
+        <summary>Steps as text</summary>
+        <ol id="steplist"></ol>
+      </details>
       <div class="tools">
         <button class="btn" id="quiz-start" type="button">Quiz me</button>
         <button class="btn" id="copy" type="button" aria-live="polite">Copy link</button>
@@ -1274,7 +1296,7 @@ const labelsBox=$('labels'), hud=$('hud'), badge=$('badge'), scrub=$('scrub'), p
   variantsBox=$('variants'), ticks=$('ticks'), stepno=$('stepno'), hint=$('hint'), speedBtn=$('speed');
 const wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
 
-const quiz={on:false,done:false,ok:false,right:0,asked:0,code:''};
+const quiz={on:false,done:false,ok:false,right:0,asked:0,mode:'write',hard:store.get('quiz-hard')==='1',opts:[],answer:null};
 const qBox=$('quiz'), qOpts=$('q-opts'), qStart=$('quiz-start');
 function clearRoot(){
   root.traverse(o=>{if(o.geometry)o.geometry.dispose();});
@@ -1290,6 +1312,13 @@ function renderVariants(step,keep){
   step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
     b.setAttribute('aria-pressed',vr[0]===variant?'true':'false');
     b.addEventListener('click',()=>{ if(vr[0]!==variant) load(stepIndex,vr[0]); }); variantsBox.appendChild(b);});
+}
+const stepList=$('steplist');
+function renderSteps(){
+  stepList.textContent='';
+  inst.phases.forEach((ph,k)=>{const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.className='steplink'; b.textContent=U(ph[1]); b.addEventListener('click',()=>gotoStep(k));
+    li.appendChild(b); stepList.appendChild(li);});
 }
 function renderTicks(){
   ticks.textContent='';
@@ -1314,51 +1343,66 @@ load=function(i,v,quiet,asked){
   inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=U(l.text); e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
   if(!sameStep||step.cams) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;
-  markTabs(i); renderNotes(step.id); renderVariants(step,sameStep); renderTicks();
+  markTabs(i); renderNotes(step.id); renderVariants(step,sameStep); renderTicks(); renderSteps();
   here=step.id+(variant?'-'+variant.toLowerCase():'');
   if(!quiet) history.replaceState(null,'','#'+here);
 };
-/* ---------- quiz: a random test plays with its result hidden until you pick a code ---------- */
-// what a test gets recorded as, read from the last frame of a copy built off-screen
-function finalCode(i,v){
-  const g=new THREE.Group(), b=build(STEPS[i],g,v), code=b.badge(b.dur).code;
+/* ---------- quiz ---------- */
+// "write" plays a random test and asks for the line you would record. "read" shows the line and asks what happened.
+function finalBadge(i,v){
+  const g=new THREE.Group(), b=build(STEPS[i],g,v), out=b.badge(b.dur);
   g.traverse(o=>{if(o.geometry)o.geometry.dispose();});
-  return code;
+  return out;
 }
+const reading=()=>quiz.mode==='read';
+const optionText=o=>reading()?U(o.badge.text):o.badge.code;
 function ask(){
   const tests=STEPS.map((s,i)=>i).filter(i=>STEPS[i].variants&&!STEPS[i].noquiz), pick=a=>a[Math.floor(Math.random()*a.length)];
   let i,v; do{ i=pick(tests); v=pick(STEPS[i].variants)[0]; }while(i===stepIndex&&v===variant);
   quiz.done=false; load(i,v,true,true);
-  quiz.code=inst.badge(inst.dur).code;
-  const codes=STEPS[i].variants.map(x=>finalCode(i,x[0]));
-  for(let k=codes.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1)); [codes[k],codes[j]]=[codes[j],codes[k]];}
-  $('q-prompt').textContent=STEPS[i].name+'. Watch it, then pick what you would write down.';
-  qOpts.textContent=''; $('q-feed').textContent=''; $('q-next').hidden=true;
-  codes.forEach(c=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=c;
-    b.addEventListener('click',()=>answer(b,c)); qOpts.appendChild(b);});
+  quiz.opts=STEPS[i].variants.map(x=>({v:x[0],badge:finalBadge(i,x[0])}));
+  for(let k=quiz.opts.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1)); [quiz.opts[k],quiz.opts[j]]=[quiz.opts[j],quiz.opts[k]];}
+  quiz.answer=quiz.opts.find(o=>o.v===v);
+  if(reading()){ t=0; playing=false; }
+  $('q-prompt').textContent=STEPS[i].name+(reading()?': '+quiz.answer.badge.code+'. What happened?':'. Watch it, then pick what you would write down.');
+  qOpts.textContent=''; qOpts.classList.toggle('long',reading()); $('q-feed').textContent=''; $('q-next').hidden=true; $('steps').hidden=true;
+  quiz.opts.forEach(o=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=optionText(o);
+    b.addEventListener('click',()=>answer(b,o)); qOpts.appendChild(b);});
 }
-const feedback=()=>(quiz.ok?'Right. ':'Not quite, it is '+quiz.code+'. ')+U(inst.badge(inst.dur).text);
-function answer(btn,code){
-  const ok=code===quiz.code;
-  quiz.done=true; quiz.asked++; if(ok) quiz.right++;
-  [...qOpts.children].forEach(b=>{b.disabled=true; b.setAttribute('aria-pressed',b.textContent===quiz.code?'true':'false');});
-  if(!ok) btn.classList.add('wrong');
-  quiz.ok=ok; $('q-feed').textContent=feedback();
+function feedback(){
+  const a=quiz.answer.badge;
+  return reading()?(quiz.ok?'Right. ':'Not quite. ')+a.code+' means: '+U(a.text):(quiz.ok?'Right. ':'Not quite, it is '+a.code+'. ')+U(a.text);
+}
+function answer(btn,o){
+  quiz.ok=o===quiz.answer; quiz.done=true; quiz.asked++; if(quiz.ok) quiz.right++;
+  [...qOpts.children].forEach((b,k)=>{b.disabled=true; b.setAttribute('aria-pressed',quiz.opts[k]===quiz.answer?'true':'false');});
+  if(!quiz.ok) btn.classList.add('wrong');
+  $('q-feed').textContent=feedback();
   $('q-score').textContent=quiz.right+' of '+quiz.asked+' right';
-  t=inst.dur; playing=false;
+  // after reading a code, the answer is to watch it happen
+  if(reading()&&!reduced){ t=0; playing=true; } else { t=inst.dur; playing=false; }
+  $('steps').hidden=false; lastStep=-1;
   $('q-next').hidden=false; $('q-next').focus();
 }
+function setMode(m){ quiz.mode=m; $('q-write').setAttribute('aria-pressed',m==='write'); $('q-read').setAttribute('aria-pressed',m==='read'); }
 function startQuiz(){
   quiz.on=true; quiz.right=quiz.asked=0; $('q-score').textContent=''; qBox.hidden=false; qStart.hidden=true;
+  setMode('write'); $('q-hard').checked=quiz.hard;
   ask(); history.replaceState(null,'','#quiz');
 }
-function endQuiz(){ quiz.on=false; qBox.hidden=true; qStart.hidden=false; }
+function endQuiz(){ quiz.on=false; qBox.hidden=true; qStart.hidden=false; $('steps').hidden=false; lastStep=-1; }
+const askFocused=()=>{ ask(); qOpts.firstElementChild.focus(); };
 qStart.addEventListener('click',()=>{ startQuiz(); qOpts.firstElementChild.focus(); });
-$('q-next').addEventListener('click',()=>{ ask(); qOpts.firstElementChild.focus(); });
+$('q-next').addEventListener('click',askFocused);
+$('q-write').addEventListener('click',()=>{ if(reading()){ setMode('write'); askFocused(); } });
+$('q-read').addEventListener('click',()=>{ if(!reading()){ setMode('read'); askFocused(); } });
+$('q-hard').addEventListener('change',e=>{ quiz.hard=e.target.checked; store.set('quiz-hard',quiz.hard?'1':'0'); lastStep=-1; });
 $('q-stop').addEventListener('click',()=>{ endQuiz(); renderVariants(STEPS[stepIndex]); history.replaceState(null,'','#'+here); qStart.focus(); });
 
-refresh=()=>{ inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); lastStep=-1; lastHud=lastBadge=null;
-  if(quiz.on&&quiz.done) $('q-feed').textContent=feedback(); };
+refresh=()=>{
+  inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); renderSteps(); lastStep=-1; lastHud=lastBadge=null;
+  if(quiz.on){ [...qOpts.children].forEach((b,k)=>{b.textContent=optionText(quiz.opts[k]);}); if(quiz.done) $('q-feed').textContent=feedback(); }
+};
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back=quiz.on?'#quiz':'#'+here; disclaimer.showModal(); } return; }
   if(location.hash==='#quiz'){ if(!quiz.on) startQuiz(); return; }
@@ -1475,7 +1519,14 @@ function frame(now){
     if(v3.z>1){e.hidden=true;return;}
     e.hidden=false; e.style.left=clamp((v3.x*.5+.5)*w,40,w-40)+'px'; e.style.top=clamp((-v3.y*.5+.5)*h,22,h-4)+'px';});
   const si=stepAt();
-  if(si!==lastStep){caption.textContent=U(inst.phases[si][1]); stepno.textContent='Step '+(si+1)+' of '+inst.phases.length; lastStep=si;}
+  if(si!==lastStep){
+    // an unanswered quiz question must not have its answer read out in the caption
+    const hide=quiz.on&&!quiz.done&&(quiz.hard||reading());
+    caption.textContent=hide?(reading()?'Pick what the code means, then watch it play.':'Watch what happens, then pick the result.'):U(inst.phases[si][1]);
+    stepno.textContent='Step '+(si+1)+' of '+inst.phases.length;
+    [...stepList.children].forEach((li,k)=>{ if(k===si) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); });
+    lastStep=si;
+  }
   const hs=U(inst.hud(t)); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
   const b=quiz.on&&!quiz.done?null:inst.badge(t), key=b?b.code:'';
   if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=b.code; $('btext').textContent=U(b.text); badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}

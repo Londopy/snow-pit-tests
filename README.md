@@ -27,7 +27,9 @@ Open it at **https://londo.me/snow-pit-tests/**.
 - Quick checks that need no pit: the pole probe, the hand pit and the hand shear
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
-written down. The hand hardness tab draws the example snowpack's profile to scale and
+written down, and says which question it answers. Each column test also takes an example
+result apart piece by piece and lists which results are warning signs; the scene marks a
+warning result when it plays one, and so does the result builder. A table sets all the tests side by side. The hand hardness tab draws the example snowpack's profile to scale and
 checks each layer boundary for five structural warning signs.
 
 Below the tests, "From the forecast to the pit" takes each avalanche problem a forecast
@@ -166,6 +168,12 @@ of the script in `index.html`, and it changes with each release.
 - Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/),
   [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/)
   and [Hand pit](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/).
+- Avalanche.org Avalanche Encyclopedia, [Snowpack Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/),
+  [Extended Column Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/extended-column-test-ect/),
+  [Compression Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/compression-test-ct/),
+  [Propagation Saw Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/propagation-saw-test-pst/)
+  and [Shear Quality / Fracture Character](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/shear-quality-fracture-character/).
+  Which results count as warning signs follows them.
 - Statham and others, [A conceptual model of avalanche hazard](https://link.springer.com/article/10.1007/s11069-017-3070-5),
   Natural Hazards 90, 2018. The avalanche problem types, and the weak layer and slab each one usually has, come from its table 4.
 - Avalanche.org Avalanche Encyclopedia, [Storm Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/storm-slab/),

@@ -7,6 +7,15 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- "Which test answers what": a table of every test, the question it answers, how deep it
+  reaches and what it takes. Each test's notes now start with why you would do it.
+- A "Reading a result" card for each column test that takes an example code such as
+  ECTP12 apart and lists which results are warning signs. Warning results are marked at
+  the end of the scene and in the result builder, and the field card lists them.
+- A slope picture for loose snow, cornices and glide in "From the forecast to the pit".
+
 ### Fixed
 
 - The second press on "Start a new pit" and the Clear buttons counts even when the page

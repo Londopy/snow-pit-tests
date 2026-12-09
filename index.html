@@ -77,6 +77,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .badge span{font-size:13px;color:var(--muted)}
 .badge.warn{background:var(--warn-bg);border-color:var(--weak)}
 .badge.warn b,.badge.warn span{color:var(--warn-ink)}
+.badge em{font:600 12px var(--body);font-style:normal;color:var(--warn-ink);border:1px solid var(--weak);border-radius:6px;padding:1px 7px}
 .hint{position:absolute;right:10px;top:50px;margin:0;font:400 11px var(--mono);color:var(--muted);
   background:var(--label-bg);border-radius:6px;padding:2px 6px}
 @media (max-width:560px){.hint{right:auto;left:10px;top:46px}}
@@ -133,6 +134,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 #b-line{flex:1;min-width:200px;min-height:42px;font:500 17px var(--mono);background:var(--bg);border:1px solid var(--line);
   border-radius:8px;padding:8px 12px}
 #b-read{margin:0}
+#b-read.warn{color:var(--warn-ink)}
 .card h3{font:600 14px var(--body);margin:0 0 6px}
 .bnote{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .bnote .field{flex:1;min-width:200px}
@@ -175,6 +177,19 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
   border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 6px 18px rgba(10,25,35,.16)}
 #tip:empty{padding:0;border:0;box-shadow:none}
 #prob-chips{margin:0 0 6px}
+.choose{border-collapse:collapse;width:100%;margin-top:4px}
+.choose th,.choose td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--line)}
+.choose thead th{font:600 13px var(--body);color:var(--muted);border-top:0;padding-top:0}
+.choose tbody th{font:600 14px var(--body);white-space:nowrap}
+.choose td{color:var(--muted)}
+.choose td:nth-child(2){color:var(--ink)}
+@media (max-width:700px){
+  .choose thead{display:none}
+  .choose tr{display:block;border-top:1px solid var(--line);padding:8px 0}
+  .choose th,.choose td{display:block;border:0;padding:2px 0}
+  .choose td[data-label]::before{content:attr(data-label) ": ";color:var(--ink)}
+}
+.card .ask{font:600 15px var(--body);color:var(--ink)}
 #prob-out h3{margin-top:14px}
 #prob-out h3:first-child{margin-top:0}
 #prob-out .signs{margin-top:0}
@@ -299,7 +314,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <button class="ibtn" id="zreset" type="button" aria-label="Reset the view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></button>
       </div>
       <p class="hint" id="hint">Drag to rotate</p>
-      <div class="badge" id="badge" hidden><b id="bcode"></b><span id="btext"></span></div>
+      <div class="badge" id="badge" hidden><em id="bwarn" hidden>Warning sign</em><b id="bcode"></b><span id="btext"></span></div>
     </div>
     <div class="under">
       <div class="capline">
@@ -353,6 +368,13 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   </section>
 
   <section class="notes" id="notes"></section>
+
+  <section class="card" id="choose" aria-labelledby="choose-title">
+    <h2 id="choose-title">Which test answers what</h2>
+    <p class="sub">Each test asks the snowpack a different question. Pick the one that fits the layer you found and how deep it is. None of them can tell you a slope is safe.</p>
+    <table class="choose"><thead><tr><th scope="col">Test</th><th scope="col">The question it answers</th><th scope="col">Reaches</th><th scope="col">Takes</th></tr></thead>
+    <tbody id="choose-rows"></tbody></table>
+  </section>
 
   <section class="card" id="problems" aria-labelledby="problems-title">
     <h2 id="problems-title">From the forecast to the pit</h2>
@@ -509,6 +531,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       <li>Fierz and others, <a href="https://cryosphericsciences.org/publications/snow-classification/">The International Classification for Seasonal Snow on the Ground</a>, UNESCO-IHP Technical Documents in Hydrology No. 83, 2009.</li>
       <li>Kling, <a href="https://backcountryaccess.com/blog/p/making-sense-of-snow-stability-tests">Making Sense of Snow Stability Tests and How they Fit into Tour Planning</a>, Backcountry Access, 2020.</li>
       <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/">Deep Tap Test</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/">Rutschblock Test</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/">Hand pit</a>.</li>
+      <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/">Snowpack Test</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/extended-column-test-ect/">Extended Column Test</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/compression-test-ct/">Compression Test</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/propagation-saw-test-pst/">Propagation Saw Test</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/shear-quality-fracture-character/">Shear Quality / Fracture Character</a>. Which results count as warning signs follows them.</li>
       <li>Statham and others, <a href="https://link.springer.com/article/10.1007/s11069-017-3070-5">A conceptual model of avalanche hazard</a>, Natural Hazards 90, 2018.</li>
       <li>Avalanche.org Avalanche Encyclopedia, <a href="https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/storm-slab/">Storm Slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/wind-slab/">Wind Slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/persistent-slab/">Persistent Slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/deep-persistent-slab/">Deep Persistent Slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/wet-slab/">Wet Slab</a>, <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/signs-of-instability-red-flags/">Signs of Instability</a>, <a href="https://avalanche.org/avalanche-encyclopedia/terrain/slope-characteristics/slope-angle/">Slope Angle</a> and <a href="https://avalanche.org/avalanche-encyclopedia/snowpack/snow-metamorphism/temperature-gradient/">Temperature gradient</a>.</li>
       <li>University of British Columbia, ATSC 113, <a href="https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/07-met_concepts/07de-rounding-faceting-snow-crystals/">Rounding and Faceting Snow Crystals</a>.</li>
@@ -646,6 +669,67 @@ function signsHTML(layers){
     return '<li><strong>'+b.d+' cm down: '+b.found.filter(Boolean).length+' of 5.</strong> '+(said?said.charAt(0).toUpperCase()+said.slice(1)+'.':'')+'</li>';}).join('')+'</ul>';
 }
 
+// What a result line says, piece by piece, and which results are warnings. After the avalanche.org encyclopedia pages
+// for each test and for fracture character; the Rutschblock bands are the ones this page already used.
+// What each test is for, so the tests can be told apart. Drawn from the notes below and the avalanche.org pages for each test.
+const WHY={
+ hand:['Hand hardness','Where is a stiffer layer sitting on a softer one?','The whole pit wall','One person, quick',
+  'It shows where a slab sits on a weak layer, which tells every other test which layer to watch.'],
+ ct:['Compression test','How easily does a fracture start, and how cleanly does it break?','Layers down to about 100–120 cm','One person, a 30 cm column',
+  'It is small and quick, so it is the usual first test on a layer. It cannot say whether a fracture would spread.'],
+ dt:['Deep tap','How does a deep layer break?','Layers about 100 cm down or more','One person, a 30 cm column with most of the snow above the layer taken off',
+  'It is for a layer too deep for a compression test to load. The tap count says little here, the way it breaks says more.'],
+ ect:['Extended column','Does a fracture start, and then cross a wide column?','Layers in the top metre or so. It struggles past about 120 cm','One person, a 90 cm column',
+  'A crack that spreads is what turns a weak layer into a slab avalanche. This test checks for spreading with the same taps as the compression test.'],
+ rb:['Rutschblock','Will a skier\'s weight release a big block?','Layers within about a metre below where skis sink in','Two people, a 2 m block and a lot of digging',
+  'It loads a far bigger area, with a real skier, so it is the closest of these to what happens on a slope.'],
+ pst:['Propagation saw','Once a fracture starts in a known layer, does it keep running?','Deep layers too. The column gets longer as the layer gets deeper','One person, a column at least 100 cm long, and a layer you have already found',
+  'It tests spreading on layers too deep for tapping, but only on a layer you have already found.'],
+ shovel:['Shovel shear and tilt','Where are the layers, and is there a weak layer inside soft new snow?','Shear: as deep as you cut. Tilt: the top 40 cm','One person and a shovel',
+  'The shear is mostly for finding layers. The tilt is for soft storm snow that a compression test would crush.'],
+ quick:['Pole probe and hand pit','Has the layer you tested earlier changed?','Pole: as deep as it goes. Hand pit: the top 30–50 cm','Seconds, no shovel',
+  'They let you track a known layer all day and choose where a real pit is worth digging. They do not replace one.']
+};
+const whyCard=id=>['Why do it','<p class="ask">'+WHY[id][1]+'</p><p>'+WHY[id][4]+'</p><dl><dt>Reaches</dt><dd>'+WHY[id][2]+'</dd><dt>Takes</dt><dd>'+WHY[id][3]+'</dd></dl>'];
+const DEPTH_PART=['down 45','How far below the surface the layer is, in centimetres'];
+const READING={
+ ct:{code:'CTM14 (SP) down 45',parts:[['CT','Compression test'],['M14','Moderate, tap 14: it went on an elbow tap. E is easy, taps 1 to 10 from the wrist. H is hard, taps 21 to 30 from the shoulder'],
+    ['(SP)','How it broke: sudden planar, a clean pop'],DEPTH_PART],
+  warn:['A sudden fracture, SP or SC, on any tap. Clean, sudden breaks are the result to take most seriously.','Any fracture that starts easily: while isolating it (CTV), or on a wrist tap (CTE).'],
+  calm:['RP, PC or BRK on an elbow or shoulder tap, or no fracture at all (CTN).'],
+  note:'The compression test shows how easily a fracture starts in a small column. It does not show whether the fracture would spread across a slope, and it gives plenty of false alarms. The extended column test was designed to answer the spreading question.',
+  card:'SP or SC on any tap, or any fracture on wrist taps.'},
+ dt:{code:'DTM17 (SC) down 95',parts:[['DT','Deep tap test'],['M17','Moderate, tap 17, from the elbow. It is written like a compression test'],['(SC)','How it broke: sudden collapse'],
+    ['down 95','How far below the surface the layer was before you dug, in centimetres']],
+  warn:['A sudden fracture, SP or SC, on a deep persistent layer. It points to a deep slab that could still release.'],
+  calm:['RP, PC or BRK, or no fracture at all (DTN).'],
+  note:'Because you removed most of the snow above the layer, the tap count says little about how easily a skier could trigger it from the surface.',
+  card:'SP or SC on a deep persistent layer.'},
+ ect:{code:'ECTP12 down 45',parts:[['ECT','Extended column test'],['P','The fracture propagated: it crossed the whole column. N means it started but did not cross, X means nothing fractured'],
+    ['12','The tap it started on, the second elbow tap. Taps 1 to 10 are from the wrist, 11 to 20 from the elbow, 21 to 30 from the shoulder'],DEPTH_PART],
+  warn:['ECTP at any tap count, or ECTPV: a fracture both started and crossed the column, which is how a slab avalanche releases.','ECTN in under 10 taps, ECTN1 to ECTN9. It did not cross, but it started that easily.'],
+  calm:['ECTN on tap 10 or later, or ECTX.'],
+  note:'False-stable results happen, especially with deep weak layers, very soft storm snow, and layers deeper than about 120 cm.',
+  card:'ECTP or ECTPV, or ECTN under 10 taps.'},
+ rb:{code:'RB2, whole block, down 45',parts:[['RB2','It released on loading step 2, when the skier stepped onto the block. The steps run from 1, while you cut it, to 7, nothing released'],
+    ['whole block','How much slid: the whole block, most of it, or only an edge'],DEPTH_PART],
+  warn:['A release on an early step, RB1 to RB3, above all when the whole block goes. The layer is easy to trigger.'],
+  calm:['RB6 or RB7, or only an edge breaking off: hard to trigger at this spot.'],
+  note:'RB4 and RB5 sit in between. The test loads a much bigger area than the column tests, with a real skier, but it takes two people and a lot of digging, and it is still one spot on one slope.',
+  card:'RB1 to RB3, above all the whole block.'},
+ pst:{code:'PST 35/100 (END) down 45',parts:[['PST','Propagation saw test'],['35/100','How far the saw had cut when the fracture ran, over the column length: 35 of 100'],
+    ['(END)','The fracture ran to the end of the column. ARR means it stopped on its own, SF that the slab broke first'],DEPTH_PART],
+  warn:['END with the saw less than halfway along. 35/100 (END) is one, 60/100 (END) is not.'],
+  calm:['ARR or SF, or END only after half the column or more was cut.'],
+  note:'It shows how readily a fracture keeps running once it has started, and reaches deeper persistent layers that tapping cannot. Early research suggests it gives more false-stable results than some other column tests.',
+  card:'END with less than half the column cut.'}
+};
+function guide(id){
+  const r=READING[id], li=a=>'<ul>'+a.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+  return '<p>Taking <code>'+r.code+'</code> apart:</p><dl>'+r.parts.map(p=>'<dt>'+p[0]+'</dt><dd>'+p[1]+'</dd>').join('')+'</dl>'+
+    '<h3 class="gap">Warning signs</h3>'+li(r.warn)+'<h3 class="gap">No warning here, but not a green light</h3>'+li(r.calm)+
+    '<p style="margin-top:10px">'+r.note+'</p><p>A test can show that a slope is unstable. It cannot show that a slope is stable.</p>';
+}
 const NOTES={
 pit:[
  ['Dig it',
@@ -664,6 +748,7 @@ pit:[
   '<p>If there is no stiffer slab sitting on a weaker layer, the column tests will mostly give no result. Building them is still good practice.</p>']
 ],
 hand:[
+ whyCard('hand'),
  ['Do it',
   '<ol><li>Run a finger or a card down the wall and feel for bands that are softer or harder than their neighbours.</li>'+
   '<li>Push into each layer with gentle, steady force. The largest thing that goes in names the hardness.</li>'+
@@ -682,6 +767,7 @@ hand:[
   '<p style="margin:0">The more of these meet at one boundary, the more it deserves a column test. No single sign is reliable, and few signs does not make a slope safe.</p>']
 ],
 ct:[
+ whyCard('ct'),
  ['Build it',
   '<ol><li>Mark a column 30 cm across and 30 cm upslope.</li>'+
   '<li>Cut both sides with the saw, from the pit wall straight back.</li>'+
@@ -698,10 +784,10 @@ ct:[
   '<dt>RP</dt><dd>A flat fracture that takes more than one tap to cross, or a block that does not slide easily</dd>'+
   '<dt>PC</dt><dd>The fracture usually crosses in one tap, then the layer is crushed a bit more by each tap after</dd>'+
   '<dt>BRK</dt><dd>An uneven, irregular break</dd></dl>'],
- ['What it tells you',
-  '<p>How easily a fracture starts in a small column, and how cleanly it breaks. It does not tell you whether the fracture would spread across a slope, and it gives plenty of false alarms. The extended column test was designed to answer the spreading question.</p>']
+ ['Reading a result',()=>guide('ct')]
 ],
 dt:[
+ whyCard('dt'),
  ['Build it',
   '<ol><li>Use it for a weak layer that is too deep for the compression test to reach, roughly 100 cm down or more.</li>'+
   '<li>Isolate a column 30 cm by 30 cm to below that layer, the same way as for a compression test.</li>'+
@@ -711,11 +797,10 @@ dt:[
   '<dl><dt>DTV</dt><dd>Fractures while you isolate it</dd><dt>DTE 1–10</dt><dd>Easy, wrist taps</dd><dt>DTM 11–20</dt><dd>Moderate, elbow taps</dd>'+
   '<dt>DTH 21–30</dt><dd>Hard, shoulder taps</dd><dt>DTN</dt><dd>No fracture</dd></dl>'+
   '<p style="margin-top:10px">It is written like a compression test with DT in place of CT. Add how it broke and the real depth of the layer, measured from the surface before you dug: <code>DTM17 (SC) down 95</code>.</p>'],
- ['What it tells you',
-  '<p>What kind of fracture a deep layer produces: sudden (SP or SC) or not. Sudden fractures on a deep, persistent layer are a reason for caution.</p>'+
-  '<p>Because you removed most of the snow above the layer, the tap count says little about how easily a skier could trigger it from the surface.</p>']
+ ['Reading a result',()=>guide('dt')]
 ],
 ect:[
+ whyCard('ect'),
  ['Build it',
   '<ol><li>Mark a column 90 cm across the slope and 30 cm upslope.</li>'+
   '<li>Cut both sides with the saw.</li>'+
@@ -728,11 +813,10 @@ ect:[
   '<dt>ECTP##</dt><dd>Fracture starts on tap ## and crosses the whole column on that tap or the next</dd>'+
   '<dt>ECTN##</dt><dd>Fracture starts on tap ## but does not cross the column</dd>'+
   '<dt>ECTX</dt><dd>No fracture in 30 taps</dd></dl>'],
- ['What it tells you',
-  '<p><strong>ECTP or ECTPV</strong> means a fracture both started and travelled. That is the mechanism behind a slab avalanche, so treat similar slopes as suspect.</p>'+
-  '<p><strong>ECTN or ECTX</strong> means it did not travel in this one spot. That is one data point. False-stable results happen, especially with deep weak layers or very soft slabs.</p>']
+ ['Reading a result',()=>guide('ect')]
 ],
 rb:[
+ whyCard('rb'),
  ['Build it',
   '<ol><li>Pick a safe slope close to 30 degrees, and no flatter than 25.</li>'+
   '<li>Mark a block 2 m across the slope and 1.5 m upslope.</li>'+
@@ -748,11 +832,10 @@ rb:[
   '<dt>RB7</dt><dd>None of the steps released a clean slab</dd></dl>'],
  ['Record it',
   '<p>Write the score, then how much of the block released (the whole block, most of it, or only an edge), then the depth of the layer: <code>RB4, most of block, down 45</code>.</p>'],
- ['What it tells you',
-  '<p>It loads a much bigger area than the column tests, with a real skier. Low scores (1 to 3) point to a layer that is easy to trigger, 4 and 5 sit in between, and 6 and 7 suggest it is hard to trigger here. A whole block releasing is more worrying than an edge.</p>'+
-  '<p>It takes two people and a lot of digging, and it is still one spot on one slope.</p>']
+ ['Reading a result',()=>guide('rb')]
 ],
 pst:[
+ whyCard('pst'),
  ['Build it',
   '<ol><li>Find the weak layer first. This test targets one layer you have already identified.</li>'+
   '<li>Mark a column 30 cm across and 100 cm upslope. If the weak layer is deeper than 1 m, make the column as long as the layer is deep.</li>'+
@@ -763,11 +846,11 @@ pst:[
   '<dl><dt>END</dt><dd>Fracture runs to the end of the column</dd><dt>SF</dt><dd>The slab breaks before the fracture reaches the end</dd>'+
   '<dt>ARR</dt><dd>Fracture stops on its own</dd></dl>'+
   '<p style="margin-top:10px">Write the cut length over the column length: <code>PST 35/100 (END) down 45</code>.</p>'],
- ['What it tells you',
-  '<p>How readily a fracture keeps running once it has started. Propagation is considered likely when the fracture runs to the <strong>end</strong> after cutting <strong>less than half</strong> the column. It is useful for deeper persistent weak layers that tapping tests cannot reach.</p>']
+ ['Reading a result',()=>guide('pst')]
 ]};
 
 NOTES.shovel=[
+ whyCard('shovel'),
  ['Shovel shear',
   '<ol><li>Isolate a column 30 cm across and 30 cm upslope. Cut the back only to just below the layer you are testing.</li>'+
   '<li>Slide the shovel blade down the back cut.</li>'+
@@ -788,6 +871,7 @@ NOTES.shovel=[
   '<p>The shovel tilt is for soft snow in the top 40 cm. A compression test crushes that snow, so layers inside a fresh storm can go unnoticed.</p>']
 ];
 NOTES.quick=[
+ whyCard('quick'),
  ['Pole probe',
   '<ol><li>Turn a ski pole over and push it down handle first, slowly and with steady pressure.</li>'+
   '<li>Feel for changes: firm snow over soft, a crust that stops the pole, or a sudden drop into loose snow near the ground.</li>'+
@@ -953,6 +1037,11 @@ function showStage(){
 }
 // the hash does not change when the link is to the scene already open
 $('prob-out').addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&a.hash===location.hash) showStage(); });
+function renderChoose(){
+  $('choose-rows').innerHTML=U(Object.keys(WHY).map(id=>'<tr><th scope="row"><a href="#'+id+'">'+WHY[id][0]+'</a></th><td>'+WHY[id][1]+'</td><td data-label="Reaches">'+WHY[id][2]+'</td><td data-label="Takes">'+WHY[id][3]+'</td></tr>').join(''));
+}
+renderChoose();
+$('choose-rows').addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&a.hash===location.hash) showStage(); });
 PROBLEMS.forEach(p=>{
   const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=p.name;
   b.addEventListener('click',()=>{ problem=p; closeTip(); renderProblem(); });
@@ -961,7 +1050,8 @@ PROBLEMS.forEach(p=>{
 renderProblem();
 // what Ctrl+P and the print button give: the build steps and codes for every test on one sheet
 function renderCard(){
-  const part=id=>NOTES[id].filter(c=>c[0]!=='What it tells you').map(c=>'<h3>'+c[0]+'</h3>'+c[1]).join('');
+  const part=id=>NOTES[id].filter(c=>c[0]!=='Reading a result'&&c[0]!=='Why do it').map(c=>'<h3>'+c[0]+'</h3>'+c[1]).join('')+
+    '<p class="warns"><strong>Warning signs:</strong> '+READING[id].card+'</p>';
   $('fieldcard').innerHTML=U('<h1>Snow pit tests: field card</h1>'+
     '<section><h2>Hand hardness</h2><p>Push in with gentle, steady force. The largest thing that goes in names the layer: '+
     'F fist, 4F four fingers, 1F one finger, P pencil, K knife, I ice.</p></section>'+
@@ -1001,39 +1091,41 @@ function builderResult(){
     show('b-tap',when==='tap'); show('b-char',when!=='no'); show('b-depth',when!=='no');
     if(when==='no') return [P+'N','No fracture in 30 taps.'];
     if(badDepth) return badDepth;
-    if(when==='iso') return [P+'V ('+ch[0]+')'+down,'Very easy: it fractured before any taps. '+how];
+    // a compression test that starts easily is a warning whatever the break; the deep tap's count says little
+    const sudden=ch[0]==='SP'||ch[0]==='SC', easy=test==='ct';
+    if(when==='iso') return [P+'V ('+ch[0]+')'+down,'Very easy: it fractured before any taps. '+how,sudden||easy];
     if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
     const k=tap<=10?0:tap<=20?1:2;
-    return [P+'EMH'[k]+tap+' ('+ch[0]+')'+down,['Easy','Moderate','Hard'][k]+': it fractured on tap '+tap+', '+stageName(tap)+'. '+how];
+    return [P+'EMH'[k]+tap+' ('+ch[0]+')'+down,['Easy','Moderate','Hard'][k]+': it fractured on tap '+tap+', '+stageName(tap)+'. '+how,sudden||easy&&tap<=10];
   }
   if(test==='ect'){
     const when=val('b-when'), tap=int('b-tap'), tapped=when==='P'||when==='N';
     show('b-tap',tapped); show('b-depth',when!=='X');
     if(when==='X') return ['ECTX','No fracture in 30 taps.'];
     if(badDepth) return badDepth;
-    if(when==='PV') return ['ECTPV'+down,'The fracture crossed the whole column while you were isolating it. Treat similar slopes as suspect.'];
+    if(when==='PV') return ['ECTPV'+down,'The fracture crossed the whole column while you were isolating it. Treat similar slopes as suspect.',true];
     if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
     return ['ECT'+when+tap+down,when==='P'?'The fracture started on tap '+tap+' and crossed the whole column. It both started and travelled, so treat similar slopes as suspect.':
-      'A fracture started on tap '+tap+' but did not cross the column.'];
+      'A fracture started on tap '+tap+' but did not cross the column.'+(tap<10?' It started in under 10 taps, which is still a reason for caution.':''),when==='P'||tap<10];
   }
   if(test==='rb'){
     const score=int('b-score'), said=RB_SAID[score-1].charAt(0).toUpperCase()+RB_SAID[score-1].slice(1);
     show('b-rel',score<7); show('b-depth',score<7);
     if(score===7) return ['RB7',said+'.'];
-    return badDepth||['RB'+score+', '+val('b-rel')+(down?','+down:''),said+', and '+$('b-rel').selectedOptions[0].textContent+' released.'];
+    return badDepth||['RB'+score+', '+val('b-rel')+(down?','+down:''),said+', and '+$('b-rel').selectedOptions[0].textContent+' released.',score<=3&&val('b-rel')!=='edge of block'];
   }
   if(badDepth) return badDepth;
-  const cut=int('b-cut'), len=int('b-len'), res=val('b-res'), pct=Math.round(cut/len*100);
+  const cut=int('b-cut'), len=int('b-len'), res=val('b-res'), pct=Math.floor(cut/len*100);
   if(!(len>=30)) return ['','Enter the column length, 30 cm or more.'];
   if(!(cut>=1&&cut<=len)) return ['','Enter a saw cut between 1 cm and the column length.'];
   return ['PST '+cut+'/'+len+' ('+res+')'+down,res==='SF'?'The slab broke before the fracture reached the end of the column.':
     res==='ARR'?'The fracture stopped on its own after '+pct+'% of the column was cut.':
     cut*2<len?'It ran to the end after '+pct+'% of the column was cut. Under half, and to the end, means propagation is likely.':
-    'It ran to the end, but only after '+pct+'% of the column was cut.'];
+    'It ran to the end, but only after '+pct+'% of the column was cut.',res==='END'&&cut*2<len];
 }
 function updateBuilder(){
   const r=builderResult();
-  $('b-line').textContent=r[0]; $('b-read').textContent=r[1]; $('b-copy').disabled=$('b-add').disabled=!r[0];
+  $('b-line').textContent=r[0]; $('b-read').textContent=(r[2]?'Warning sign. ':'')+r[1]; $('b-read').classList.toggle('warn',!!r[2]); $('b-copy').disabled=$('b-add').disabled=!r[0];
 }
 $('b-test').innerHTML=Object.keys(FORMS).map(k=>'<option value="'+k+'">'+FORMS[k][0]+'</option>').join('');
 $('b-test').addEventListener('change',()=>{ $('b-fields').innerHTML=FORMS[$('b-test').value][1]; updateBuilder(); });
@@ -1501,7 +1593,7 @@ function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); renderProblem(); drawProfile(); refresh();
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); renderProblem(); renderChoose(); drawProfile(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));
@@ -1535,9 +1627,9 @@ $('disclaimer-close').addEventListener('click',()=>disclaimer.close());
 disclaimer.addEventListener('click',e=>{ if(e.target===disclaimer) disclaimer.close(); });
 disclaimer.addEventListener('close',()=>history.replaceState(null,'',back||location.pathname+location.search));
 
-let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
+let load=function(i,keep){ markTabs(i); renderNotes(STEPS[i].id); if(!keep) history.replaceState(null,'','#'+STEPS[i].id); };
 const first=fromHash()||{i:STEPS.findIndex(s=>s.id==='ect')};
-load(first.i);
+load(first.i,true);
 setUnits(units);
 // the offline cache is a bonus: the page works the same without it
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').then(()=>{$('offline-note').hidden=false;},()=>{});
@@ -1730,7 +1822,7 @@ const CT_OUT={
     badge:{code:'CTH24 (RP)',text:'Hard, resistant planar: a clean break that stays put.'}},
   PC:{f:30,at:6,len:1,yF:1.05,squash:.3,cap:'Tap 6: a fracture crosses under the new snow, 15 cm down.',
     end:'Thirty taps done. Each one crushed the new snow a little more, and the weak layer never fractured.',
-    badge:{code:'CTE6 (PC)',text:'Easy, progressive compression, in the new snow 15 cm down.'}},
+    badge:{code:'CTE6 (PC)',text:'Easy, progressive compression, in the new snow 15 cm down.',tone:'warn'}},
   N:{f:30,end:'Thirty taps done. Nothing fractured.',badge:{code:'CTN',text:'No fracture in 30 taps.'}}
 };
 const ECT_OUT={
@@ -2056,7 +2148,7 @@ function buildHandPit(g){
       [7,'Hand shear: cut around a small column with your hand, to just below that layer.'],[9,'Pull the top of it gently toward you.'],
       [9.6,'It comes away with a light pull, and the break is clean.']],
     hud:()=>'',
-    badge:t=>t>10.4?{code:'Hand shear: easy',text:'A clean break on the layer 45 cm down, with a light pull.',tone:'warn'}:null};
+    badge:t=>t>10.4?{code:'Hand shear: easy',text:'A clean break on the layer 45 cm down, with a light pull.'}:null};
 }
 
 function buildPST(g,v){
@@ -2354,7 +2446,7 @@ function frame(now){
   }
   const hs=U(inst.hud(t)); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
   const b=quiz.on&&!quiz.done?null:inst.badge(t), key=b?b.code:'';
-  if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=U(b.code); $('btext').textContent=U(b.text); badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}
+  if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=U(b.code); $('btext').textContent=U(b.text); badge.className='badge'+(b.tone==='warn'?' warn':''); $('bwarn').hidden=b.tone!=='warn';} lastBadge=key;}
   if(document.activeElement!==scrub||playing) scrub.value=t;
   const pct=Math.round(t/inst.dur*1000)/10;
   if(pct!==lastPct){scrub.style.setProperty('--p',pct+'%'); lastPct=pct;}

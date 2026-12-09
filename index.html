@@ -71,7 +71,8 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .badge span{font-size:13px;color:var(--muted)}
 .badge.warn{background:var(--warn-bg);border-color:var(--weak)}
 .badge.warn b,.badge.warn span{color:var(--warn-ink)}
-.hint{position:absolute;right:10px;top:50px;margin:0;font:400 10.5px var(--mono);color:var(--muted)}
+.hint{position:absolute;right:10px;top:50px;margin:0;font:400 10.5px var(--mono);color:var(--muted);
+  background:var(--label-bg);border-radius:6px;padding:2px 6px}
 @media (max-width:560px){.hint{right:auto;left:10px;top:46px}}
 .under{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
 .capline{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
@@ -353,10 +354,13 @@ if(!window.THREE){
 const view=$('view'), canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(35,1,.1,50);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9bab,.62));
 const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(2.5,4,3); scene.add(sun);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0005; sun.shadow.normalBias=.02;
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:12}); sun.shadow.camera.updateProjectionMatrix();
 const root=new THREE.Group(); root.rotation.x=.26; scene.add(root);
 
 const mats=LAYERS.map(l=>new THREE.MeshLambertMaterial({color:l.col}));
@@ -368,10 +372,13 @@ const M={
   dark:new THREE.MeshLambertMaterial({color:0x22323d}),
   tool:new THREE.MeshLambertMaterial({color:0xe2a23a}),
   glove:new THREE.MeshLambertMaterial({color:0x1f5568}),
+  sleeve:new THREE.MeshLambertMaterial({color:0x3a8fa8}),
   pencil:new THREE.MeshLambertMaterial({color:0xe6b93c}),
   cord:new THREE.LineBasicMaterial({color:0xd8402f,depthTest:false})
 };
-function box(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);}
+// the flat-coloured cut and crack marks are drawn on, so they stay out of the shadow pass
+function solid(geo,mat){const m=new THREE.Mesh(geo,mat); m.castShadow=m.receiveShadow=!mat.isMeshBasicMaterial; return m;}
+function box(w,h,d,mat){return solid(new THREE.BoxGeometry(w,h,d),mat);}
 function layered(x0,x1,z0,z1,y0,y1){
   if(y0===undefined){y0=0;y1=H;}
   const g=new THREE.Group();
@@ -382,7 +389,7 @@ function layered(x0,x1,z0,z1,y0,y1){
 function floor(g){const f=box(3,.06,3.3,M.floor); f.position.set(0,-.03,-.35); g.add(f);}
 function slot(g,x0,x1,z0,z1,yb){
   const geo=new THREE.BoxGeometry(x1-x0,1,z1-z0); geo.translate(0,-.5,0);
-  const m=new THREE.Mesh(geo,M.cut); m.position.set((x0+x1)/2,H+.003,(z0+z1)/2); m.visible=false; g.add(m);
+  const m=solid(geo,M.cut); m.position.set((x0+x1)/2,H+.003,(z0+z1)/2); m.visible=false; g.add(m);
   return p=>{m.visible=p>.001; m.scale.y=Math.max(p,.001)*(H+.003-yb);};
 }
 function makeSaw(){ // blade points toward -z, blade plane is vertical
@@ -394,29 +401,61 @@ function makeSaw(){ // blade points toward -z, blade plane is vertical
 function makeShovel(){ // origin at blade centre, shaft toward +z
   const g=new THREE.Group();
   g.add(box(.22,.012,.26,M.steel));
-  const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.42,10),M.dark); s.rotation.x=Math.PI/2; s.position.z=.34; g.add(s);
-  const k=box(.1,.03,.03,M.tool); k.position.z=.56; g.add(k);
+  [-.104,.104].forEach(x=>{const rim=box(.012,.03,.26,M.steel); rim.position.set(x,.012,0); g.add(rim);});
+  const back=box(.22,.03,.012,M.steel); back.position.set(0,.012,.124); g.add(back);
+  const s=solid(new THREE.CylinderGeometry(.013,.013,.42,12),M.dark); s.rotation.x=Math.PI/2; s.position.set(0,.012,.34); g.add(s);
+  const k=box(.11,.028,.028,M.tool); k.position.set(0,.012,.56); g.add(k);
   return g;
 }
-function makeFist(){
-  const g=new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(.048,16,12),M.glove));
-  const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.26,10),M.glove); a.rotation.x=.75; a.position.set(0,.1,.095); g.add(a);
+function limb(g,r,len,mat){ // a rounded segment hanging off g's origin along -z
+  const geo=new THREE.CylinderGeometry(r,r,len,14); geo.rotateX(Math.PI/2); geo.translate(0,0,-len/2);
+  g.add(solid(geo,mat)); g.add(solid(new THREE.SphereGeometry(r*1.06,14,10),mat));
+}
+// The tapping arm, in the vertical plane it swings in: shoulder at the origin, reaching along -z to a wrist
+// that sits `reach` away and `drop` lower. Its rest pose has the hand flat on the blade, so lifting any one
+// joint and letting it fall lands the hand in the same place. That is what makes wrist, elbow and shoulder
+// taps look different while hitting the same spot.
+function makeArm(reach,drop){
+  const L1=.32, L2=.3, PALM=.09, D=Math.hypot(reach,drop);
+  const aim=Math.atan2(-drop,reach);
+  const up=Math.acos(clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1)), bend=Math.acos(clamp((L1*L1+L2*L2-D*D)/(2*L1*L2),-1,1));
+  const rest=[aim-up,Math.PI-bend]; // elbow below the shoulder-to-wrist line, forearm close to level
+  const g=new THREE.Group(), fore=new THREE.Group(), hand=new THREE.Group(), upper=new THREE.Group();
+  limb(upper,.036,L1,M.sleeve); fore.position.z=-L1; limb(fore,.031,L2,M.sleeve); hand.position.z=-L2;
+  const palm=solid(new THREE.SphereGeometry(.045,16,12),M.glove); palm.scale.set(1,.4,1.8); palm.position.z=-.08; hand.add(palm);
+  const thumb=solid(new THREE.SphereGeometry(.016,10,8),M.glove); thumb.scale.set(1,.8,1.7); thumb.position.set(.042,0,-.05); hand.add(thumb);
+  g.add(upper); upper.add(fore); fore.add(hand);
+  return {g,pose(joint,y){ // joint 0 wrist, 1 elbow, 2 shoulder; y is how high the palm is off the blade
+    const lift=[0,0,0]; lift[joint]=y/[PALM,L2+PALM,D][joint];
+    upper.rotation.x=rest[0]+lift[2]; fore.rotation.x=rest[1]+lift[1]; hand.rotation.x=lift[0]-rest[0]-rest[1];
+  }};
+}
+function makeHandTool(kind){ // what gets pushed into the wall for each hardness step; tip at the origin, pushing toward -z
+  const g=new THREE.Group(), fist=z=>{const f=solid(new THREE.SphereGeometry(.046,16,12),M.glove); f.position.z=z; g.add(f);};
+  let wrist;
+  if(kind==='F'){fist(.046); wrist=.085;}
+  else if(kind==='4F'){const p=solid(new THREE.SphereGeometry(.045,16,12),M.glove); p.scale.set(1,.36,1.75); p.position.z=.079; g.add(p); wrist=.15;}
+  else if(kind==='1F'){const f=solid(new THREE.CylinderGeometry(.009,.009,.09,10),M.glove); f.rotation.x=Math.PI/2; f.position.z=.045; g.add(f);
+    fist(.125); wrist=.165;}
+  else {const p=solid(new THREE.CylinderGeometry(.0045,.0045,.15,8),M.pencil); p.rotation.x=Math.PI/2; p.position.z=.095; g.add(p);
+    const tip=solid(new THREE.ConeGeometry(.0045,.02,8),M.dark); tip.rotation.x=-Math.PI/2; tip.position.z=.01; g.add(tip);
+    fist(.2); wrist=.24;}
+  const arm=solid(new THREE.CylinderGeometry(.03,.034,.16,12),M.sleeve); arm.rotation.x=Math.PI/2; arm.position.z=wrist+.08; g.add(arm);
   return g;
 }
-function makeProbe(){const p=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,1.5,8),M.dark); return p;}
+function makeProbe(){return solid(new THREE.CylinderGeometry(.007,.007,1.5,8),M.dark);}
 function makeCord(n){
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
   const line=new THREE.Line(geo,M.cord); line.renderOrder=5; line.frustumCulled=false;
   return {line,set(pts){const a=geo.attributes.position; pts.forEach((p,i)=>a.setXYZ(i,p[0],p[1],p[2])); a.needsUpdate=true;}};
 }
+// Tap k lands at t0+(k-.5)*P. Between landings the palm rises and falls, a little higher at each stage.
 function tapState(t,t0,P,max){
-  const u=(t-t0)/P;
-  const n=clamp(Math.floor(u+.5),0,max);
-  if(u<0) return {n:0,y:.12};
-  if(u>=max) return {n,y:lerp(0,.3,seg(u,max,max+1))};
-  const k=Math.floor(u)+1, amp=k<=10?.05:k<=20?.13:.26;
-  return {n,y:amp*Math.abs(Math.cos(Math.PI*u))};
+  const u=(t-t0)/P, n=clamp(Math.floor(u+.5),0,max), since=n?u-(n-.5):9;
+  if(u<-.5) return {n,since,joint:2,y:.25*ease(clamp((-.5-u)/1.5,0,1))};
+  if(n>=max) return {n,since,joint:2,y:.3*ease(clamp(since/1.5,0,1))};
+  const joint=n<10?0:n<20?1:2;
+  return {n,since,joint,y:[.05,.13,.26][joint]*Math.abs(Math.cos(Math.PI*u))};
 }
 const stageName=n=>n<=10?'from the wrist':n<=20?'from the elbow':'from the shoulder';
 
@@ -446,14 +485,7 @@ function buildHand(g){
     {y:WLM,  x:0,   kind:'1F',pen:.13,text:'F (fist): thin weak layer',cls:'weak'},
     {y:.54,  x:.45, kind:'4F',pen:.08,text:'4F (four fingers): rounded grains'},
     {y:.18,  x:.9,  kind:'P', pen:.05,text:'P (pencil): old melt-freeze'}];
-  const tools=defs.map(d=>{
-    const t=new THREE.Group(); let m;
-    if(d.kind==='F'){m=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),M.glove); m.position.z=.045; t.add(m);
-      const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,10),M.glove); a.rotation.x=Math.PI/2; a.position.z=.19; t.add(a);}
-    else if(d.kind==='4F'){m=box(.075,.022,.16,M.glove); m.position.z=.08; t.add(m);}
-    else if(d.kind==='1F'){m=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.2,10),M.glove); m.rotation.x=Math.PI/2; m.position.z=.1; t.add(m);}
-    else {m=new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.17,8),M.pencil); m.rotation.x=Math.PI/2; m.position.z=.085; t.add(m);}
-    t.position.set(d.x,d.y,.5); g.add(t); return t;});
+  const tools=defs.map(d=>{const t=makeHandTool(d.kind); t.position.set(d.x,d.y,.5); g.add(t); return t;});
   return {dur:12,
     update(t){tools.forEach((tool,i)=>{const a=1+i*2; tool.visible=t>a-.2; tool.position.z=lerp(.5,-defs[i].pen,ease(seg(t,a,a+1.2)));});},
     labels:defs.map((d,i)=>({p:[d.x,d.y+.07,.03],text:d.text,cls:d.cls,t0:1.8+i*2})),
@@ -463,39 +495,56 @@ function buildHand(g){
     hud:()=>'',badge:()=>null};
 }
 
+// One entry per column-test outcome: f taps are given, tap `at` fractures (leave it out for no fracture),
+// the crack runs `len` of the column width in `run` seconds, and `slide` is how far the block then moves.
+const CT_OUT={
+  SP:{f:14,at:14,len:1,slide:.11,cap:'Tap 14: the slab pops off cleanly on the weak layer.',
+    badge:{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}}
+};
+const ECT_OUT={
+  P:{f:12,at:12,len:1,run:.4,slide:.11,cap:'Tap 12: the fracture shoots across the whole column.',
+    badge:{code:'ECTP12',text:'Started and crossed the whole column.',tone:'warn'}},
+  N:{f:30,at:14,len:.3,cap:'Tap 14: a fracture starts under the shovel, then stops.',
+    end:'Thirty taps done. The fracture never crossed the column.',
+    badge:{code:'ECTN14',text:'Started at tap 14, did not cross the column.'}},
+  X:{f:30,end:'Thirty taps done. Nothing fractured.',badge:{code:'ECTX',text:'No fracture in 30 taps.'}},
+  PV:{f:0,len:1,run:.4,slide:.11,cap:'The weak layer fractured across the whole column before any tapping.',
+    badge:{code:'ECTPV',text:'Crossed the whole column during isolation.',tone:'warn'}}
+};
+
 function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
-  const ect=kind==='ect', xl=ect?-.45:-.15, xr=-xl, d=.3, yb=.35, bx=ect?.32:0, pv=v==='PV';
+  const ect=kind==='ect', o=ect?ECT_OUT[v]:CT_OUT[v||'SP'], pv=v==='PV';
+  const xl=ect?-.45:-.15, xr=-xl, W=xr-xl, d=.3, yb=.35, bx=ect?.32:0, yF=o.yF||WL1;
   floor(g);
   g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-d));
-  g.add(layered(xl,xr,-d,0,0,WL1));
-  const slab=layered(xl,xr,-d,0,WL1,H); g.add(slab);
+  g.add(layered(xl,xr,-d,0,0,WL0));
+  const wl=layered(xl,xr,-d,0,WL0,WL1); g.add(wl);
+  if(yF>WL1) g.add(layered(xl,xr,-d,0,WL1,yF));
+  const slab=layered(xl,xr,-d,0,yF,H); g.add(slab);
   const sL=slot(g,xl-.012,xl+.012,-d-.012,.004,yb), sR=slot(g,xr-.012,xr+.012,-d-.012,.004,yb), sB=slot(g,xl,xr,-d-.012,-d+.012,yb);
   const cg=new THREE.BoxGeometry(1,.014,.012); cg.translate(-.5,0,0);
-  const crack=new THREE.Mesh(cg,M.crack); crack.position.set(xr,WL1,.006); crack.visible=false; g.add(crack);
+  const crack=solid(cg,M.crack); crack.position.set(xr,yF,.006); crack.visible=false; g.add(crack);
   const saw=makeSaw(); g.add(saw);
   const probes=[xl,xr].map(x=>{const p=makeProbe(); p.position.set(x,.75,-d); g.add(p); return p;});
   const cord=makeCord(6); g.add(cord.line);
-  const shovel=makeShovel(), fist=makeFist(); slab.add(shovel); slab.add(fist);
-  const T0=7.9,P=.3, tapT=k=>T0+(k-.5)*P, W=xr-xl;
-  let f,tf,dur,crackLen,slides;
-  if(!ect){f=14;tf=tapT(14);crackLen=W;slides=true;dur=tf+3;}
-  else if(v==='P'){f=12;tf=tapT(12);crackLen=W;slides=true;dur=tf+3;}
-  else if(v==='N'){f=30;tf=tapT(14);crackLen=.27;slides=false;dur=tapT(30)+2;}
-  else if(v==='X'){f=30;tf=1e9;crackLen=0;slides=false;dur=tapT(30)+2;}
-  else {f=0;tf=4.9+.8*2.1;crackLen=W;slides=true;dur=9.5;}
+  const shovel=makeShovel(); g.add(shovel);
+  // the tester stands in the pit, a little to the left, and reaches over the wall
+  const shoulder=[bx-.18,H+.3,.4], wrist=[bx,H+.032,-d/2+.08];
+  const arm=makeArm(Math.hypot(wrist[0]-shoulder[0],wrist[2]-shoulder[2]),shoulder[1]-wrist[1]);
+  arm.g.position.set(shoulder[0],shoulder[1],shoulder[2]); arm.g.rotation.y=Math.atan2(shoulder[0]-wrist[0],shoulder[2]-wrist[2]); g.add(arm.g);
+  const T0=7.9, P=.3, tapT=k=>T0+(k-.5)*P;
+  const tf=pv?4.9+.8*2.1:o.at?tapT(o.at):1e9, sudden=pv||o.at===o.f;
+  const tEnd=pv?tf:tapT(o.f), dur=pv?9.5:tEnd+(sudden?3:2), tBadge=sudden?tf+.2:tEnd+.3;
   const phases=[[0,ect?'Mark a column 90 cm across the slope and 30 cm upslope.':'Mark a column 30 cm by 30 cm.'],
     [1,'Cut the sides with the saw, straight back from the wall.'],[4.2,'Stand a probe at each back corner.'],
     [4.9,'Saw the knotted cord down behind the column to cut the back.']];
-  if(pv) phases.push([tf,'The weak layer fractured across the whole column before any tapping.']);
-  else {
-    phases.push([7,ect?'Lay the shovel blade on one end of the column.':'Lay the shovel blade flat on top.'],
-      [T0,'Ten taps from the wrist.'],[tapT(10)+.15,'Ten taps from the elbow.']);
-    if(f>20) phases.push([tapT(20)+.15,'Ten taps from the shoulder.']);
-    if(!ect) phases.push([tf,'Tap 14: the slab pops off cleanly on the weak layer.']);
-    else if(v==='P') phases.push([tf,'Tap 12: the fracture shoots across the whole column.']);
-    else if(v==='N') phases.splice(phases.length-(f>20?1:0),0,[tf,'Tap 14: a fracture starts under the shovel, then stops.']);
-    if(ect&&v!=='P') phases.push([tapT(30)+.3,v==='N'?'Thirty taps done. The fracture never crossed the column.':'Thirty taps done. Nothing fractured.']);
+  if(!pv){
+    phases.push([7,ect?'Lay the shovel blade on one end of the column.':'Lay the shovel blade flat on top.'],[T0,'Ten taps from the wrist.']);
+    if(o.f>10) phases.push([tapT(10)+.15,'Ten taps from the elbow.']);
+    if(o.f>20) phases.push([tapT(20)+.15,'Ten taps from the shoulder.']);
   }
+  if(o.cap) phases.push([tf,o.cap]);
+  if(o.end) phases.push([tEnd+.3,o.end]);
   phases.sort((a,b)=>a[0]-b[0]);
   return {dur,
     update(t){
@@ -507,10 +556,19 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
       cord.line.visible=t>4.9&&(pv||t<7.3);
       const cy=H-pc*(H-yb);
       cord.set([[xl+.12,cy+.32,.5],[xl,cy,.02],[xl,cy,-d],[xr,cy,-d],[xr,cy,.02],[xr-.12,cy+.32,.5]]);
-      shovel.visible=!pv&&t>7; shovel.position.set(bx,H+.008+(1-ease(seg(t,7,7.7)))*.5,-d/2);
-      const ts=tapState(t,T0,P,f); fist.visible=!pv&&t>7.5; fist.position.set(bx,H+.062+ts.y,-d/2);
-      const cp=seg(t,tf,tf+.18); crack.visible=cp>0&&crackLen>0; crack.scale.x=Math.max(cp*crackLen,.001);
-      const s=slides?ease(seg(t,tf+.15,tf+1.1)):0; slab.position.set(0,-s*.012,s*.09);
+
+      const ts=tapState(t,T0,P,o.f);
+      // every landing pushes the block down a few millimetres, harder at each stage, and it springs back
+      const hit=ts.n?[.002,.004,.006][ts.n<=10?0:ts.n<=20?1:2]*Math.exp(-7*ts.since):0;
+      const cp=ease(seg(t,tf,tf+(o.run||.12)));
+      const drop=(WL1-WL0)*(o.collapse||0)*ease(seg(t,tf,tf+.25));
+      const sq=o.squash&&ts.n>o.at?o.squash*clamp((ts.n-o.at-1+ease(clamp(ts.since*4,0,1)))/(o.f-o.at),0,1):0;
+      const s=o.slide?ease(seg(t,tf+.15,tf+1.1)):0, sink=drop+hit+s*.012, top=yF+(H-yF)*(1-sq)-sink;
+      crack.visible=cp>0&&!!o.len; crack.scale.set(Math.max(cp*(o.len||0)*W,.001),o.squash?2.2:1,1); crack.position.y=yF-drop;
+      wl.scale.y=1-drop/(WL1-WL0); wl.position.y=WL0*drop/(WL1-WL0);
+      slab.scale.y=1-sq; slab.position.set(0,yF*sq-sink,s*(o.slide||0));
+      shovel.visible=!pv&&t>7; shovel.position.set(bx,top+.008+(1-ease(seg(t,7,7.7)))*.5,-d/2+s*(o.slide||0));
+      arm.g.visible=!pv&&t>7.3; arm.g.position.y=shoulder[1]+top-H; arm.pose(ts.joint,ts.y);
     },
     labels:[
       {p:[0,H+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
@@ -519,14 +577,8 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
       {p:[0,H+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
       {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}],
     phases,
-    hud(t){ if(pv) return ''; const n=tapState(t,T0,P,f).n; return n?('Tap '+n+' / 30, '+stageName(n)):''; },
-    badge(t){
-      if(!ect) return t>tf+.2?{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}:null;
-      if(v==='P') return t>tf+.2?{code:'ECTP12',text:'Started and crossed the whole column.',tone:'warn'}:null;
-      if(v==='PV') return t>tf+.2?{code:'ECTPV',text:'Crossed the whole column during isolation.',tone:'warn'}:null;
-      if(t<tapT(30)+.3) return null;
-      return v==='N'?{code:'ECTN14',text:'Started at tap 14, did not cross the column.'}:{code:'ECTX',text:'No fracture in 30 taps.'};
-    }};
+    hud(t){ if(pv) return ''; const n=tapState(t,T0,P,o.f).n; return n?('Tap '+n+' / 30, '+stageName(n)):''; },
+    badge:t=>t>tBadge?o.badge:null};
 }
 
 function buildPST(g,v){
@@ -537,7 +589,7 @@ function buildPST(g,v){
   const slabF=layered(xl,xr,-split,0,WL1,H), slabB=layered(xl,xr,-len,-split,WL1,H); g.add(slabF); g.add(slabB);
   const sSide=slot(g,xl-.012,xl+.012,-len-.012,.004,yb), sEnd=slot(g,xl,xr+.004,-len-.012,-len+.012,yb);
   const cg=new THREE.BoxGeometry(.012,.014,1); cg.translate(0,0,-.5);
-  const crack=new THREE.Mesh(cg,M.crack); crack.position.set(xr+.006,WL1,0); crack.visible=false; g.add(crack);
+  const crack=solid(cg,M.crack); crack.position.set(xr+.006,WL1,0); crack.visible=false; g.add(crack);
   const vcrack=box(.012,H-WL1,.014,M.crack); vcrack.position.set(xr+.006,(H+WL1)/2,-split); vcrack.visible=false; g.add(vcrack);
   const cord=makeCord(5); g.add(cord.line);
   const sawO=new THREE.Group(), sawI=makeSaw(); sawI.rotation.z=Math.PI/2; sawO.rotation.y=Math.PI/2; sawO.add(sawI); g.add(sawO);
@@ -553,11 +605,11 @@ function buildPST(g,v){
       const cy=H-pc*(H-yb);
       cord.line.visible=t>1.2&&t<4.8;
       cord.set([[xl-.15,cy+.32,.45],[xl,cy,.02],[xl,cy,-len],[xr,cy,-len],[xr+.4,cy+.32,-len+.1]]);
-      const cut=C.cut*seg(t,TD,C.te), run=seg(t,C.te,C.te+.15);
+      const cut=C.cut*seg(t,TD,C.te), run=ease(seg(t,C.te,C.te+.35));
       sawO.visible=t>4.6; sawO.position.set(lerp(.6,xr+.02,ease(seg(t,4.6,5.3))),WLM,-cut);
       const L=lerp(cut,C.run,run); crack.visible=L>.002; crack.scale.z=Math.max(L,.001);
       vcrack.visible=v==='SF'&&run>=1;
-      const s=ease(seg(t,C.te+.15,C.te+1.1));
+      const s=ease(seg(t,C.te+.35,C.te+1.3));
       const mv=(m,on)=>m.position.set(0,on?-s*.012:0,on?s*.09:0);
       mv(slabF,v!=='ARR'); mv(slabB,v==='END');
     },
@@ -572,7 +624,7 @@ function buildPST(g,v){
       [4.6,'Slide the saw into the weak layer at the downslope end.'],
       [TD,'Drag the blunt edge upslope through the weak layer at a steady pace.'],[C.te,endText]],
     hud(t){const c=Math.round(100*C.cut*seg(t,TD,C.te)); return t>TD?('Cut '+c+' / 100 cm'):'';},
-    badge(t){ if(t<C.te+.3) return null;
+    badge(t){ if(t<C.te+.5) return null;
       if(v==='END') return {code:'PST '+pct+'/100 (END)',text:'Ran to the end with under half the column cut. Propagation likely.',tone:'warn'};
       if(v==='ARR') return {code:'PST '+pct+'/100 (ARR)',text:'Self-arrested after more than half the column was cut.'};
       return {code:'PST '+pct+'/100 (SF)',text:'Slab fractured before the end of the column.'}; }};

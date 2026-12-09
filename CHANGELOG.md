@@ -2,8 +2,7 @@
 
 All notable changes to Snow Pit Tests are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The section for a version is
-what appears on its GitHub release page. Validated in CI by
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Validated in CI by
 [patchnotes](https://github.com/Londopy/patchnotes).
 
 ## [Unreleased]

@@ -69,6 +69,8 @@ def test_field_card_prints_on_one_page(page, paper):
     assert page.is_visible("#fieldcard")
     assert not page.is_visible(".wrap")
     assert "Extended column" in page.inner_text("#fieldcard")
+    # Linux sets the same text a little taller than Windows, so leave room for that
+    page.evaluate("document.getElementById('fieldcard').insertAdjacentHTML('beforeend', '<div style=\"height:10mm;column-span:all\"></div>')")
     assert len(re.findall(rb"/Type\s*/Page[^s]", page.pdf(format=paper))) == 1
 
 

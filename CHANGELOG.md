@@ -7,6 +7,11 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The field card fits on one Letter page again. The warning-sign lines added in 0.7.0
+  pushed it onto a second page on some systems.
+
 ## [0.7.0] - 2026-12-09
 
 ### Added

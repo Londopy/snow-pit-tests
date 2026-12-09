@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Interactive 3D walkthrough of snow pit stability tests: hand hardness, compression test, extended column test and propagation saw test.">
+<meta name="description" content="Interactive 3D walkthrough of snow pit stability tests: hand hardness, compression test, deep tap test, extended column test, Rutschblock and propagation saw test.">
 <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1a22" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
@@ -219,6 +219,9 @@ const LAYERS=[
   {y0:WL1, y1:1.05,col:0xdce6ee},
   {y0:1.05,y1:H,   col:0xf5f9fc}
 ];
+// the deep tap test needs a weak layer too deep to tap from the surface: 95 cm down, under the old crust
+const DW0=.22, DW1=.25;
+const DEEP=[{y0:0,y1:DW0,col:0xaebfce},{y0:DW0,y1:DW1,col:0xe8743b},{y0:DW1,y1:.35,col:0xaebfce}].concat(LAYERS.slice(1));
 const PROFILE=[ // top-down, for the notes
   ['0–15','F, new snow',1,false],['15–45','1F, wind slab',3,false],['45–48','F, facets',1,true],
   ['48–85','4F, rounded grains',2,false],['85–120','P, old melt-freeze',4,false]
@@ -273,6 +276,20 @@ ct:[
  ['What it tells you',
   '<p>How easily a fracture starts in a small column, and how cleanly it breaks. It does not tell you whether the fracture would spread across a slope, and it gives plenty of false alarms. The extended column test was designed to answer the spreading question.</p>']
 ],
+dt:[
+ ['Build it',
+  '<ol><li>Use it for a weak layer that is too deep for the compression test to reach, roughly 100 cm down or more.</li>'+
+  '<li>Isolate a column 30 cm by 30 cm to below that layer, the same way as for a compression test.</li>'+
+  '<li>Take snow off the top until 15 cm is left above the weak layer, measured at the back of the column.</li>'+
+  '<li>Lay the shovel blade on top and give the same 30 taps: wrist, elbow, shoulder.</li></ol>'],
+ ['Record it',
+  '<dl><dt>DTV</dt><dd>Fractures while you isolate it</dd><dt>DTE 1–10</dt><dd>Easy, wrist taps</dd><dt>DTM 11–20</dt><dd>Moderate, elbow taps</dd>'+
+  '<dt>DTH 21–30</dt><dd>Hard, shoulder taps</dd><dt>DTN</dt><dd>No fracture</dd></dl>'+
+  '<p style="margin-top:10px">Add how it broke and the real depth of the layer, measured from the surface before you dug: <code>DTM17 (SC) down 95</code>.</p>'],
+ ['What it tells you',
+  '<p>What kind of fracture a deep layer produces: sudden (SP or SC) or not. Sudden fractures on a deep, persistent layer are a reason for caution.</p>'+
+  '<p>Because you removed most of the snow above the layer, the tap count says little about how easily a skier could trigger it from the surface.</p>']
+],
 ect:[
  ['Build it',
   '<ol><li>Mark a column 90 cm across the slope and 30 cm upslope.</li>'+
@@ -289,6 +306,27 @@ ect:[
  ['What it tells you',
   '<p><strong>ECTP or ECTPV</strong> means a fracture both started and travelled. That is the mechanism behind a slab avalanche, so treat similar slopes as suspect.</p>'+
   '<p><strong>ECTN or ECTX</strong> means it did not travel in this one spot. That is one data point. False-stable results happen, especially with deep weak layers or very soft slabs.</p>']
+],
+rb:[
+ ['Build it',
+  '<ol><li>Pick a safe slope close to 30 degrees, and no flatter than 25.</li>'+
+  '<li>Mark a block 2 m across the slope and 1.5 m upslope.</li>'+
+  '<li>Dig out the front, then cut both sides and the back to below the weak layer, so the block stands free.</li>'+
+  '<li>A skier comes to the block from above and loads it one step at a time, stopping as soon as it slides.</li></ol>'],
+ ['Loading steps',
+  '<dl><dt>RB1</dt><dd>Slides while you dig or cut it</dd>'+
+  '<dt>RB2</dt><dd>Skier steps down gently onto the upper part of the block, within 35 cm of the back cut</dd>'+
+  '<dt>RB3</dt><dd>Skier pushes down once by bending the knees, heels staying down</dd>'+
+  '<dt>RB4</dt><dd>Skier jumps and lands on the same spot</dd>'+
+  '<dt>RB5</dt><dd>Skier jumps again on the same spot</dd>'+
+  '<dt>RB6</dt><dd>Hard or deep slab: skis off, jump on the same spot. Soft slab: skis on, step down another 35 cm, push once, then jump three times</dd>'+
+  '<dt>RB7</dt><dd>None of the steps released a clean slab</dd></dl>'],
+ ['Record it',
+  '<p>Write the score, how much of the block released, and the depth of the layer.</p>'+
+  '<dl><dt>WB</dt><dd>Whole block</dd><dt>MB</dt><dd>Most of the block</dd><dt>EB</dt><dd>Only an edge of the block</dd></dl>'],
+ ['What it tells you',
+  '<p>It loads a much bigger area than the column tests, with a real skier. Low scores (1 to 3) point to a layer that is easy to trigger, 4 and 5 sit in between, and 6 and 7 suggest it is hard to trigger here. A whole block releasing is more worrying than an edge.</p>'+
+  '<p>It takes two people and a lot of digging, and it is still one spot on one slope.</p>']
 ],
 pst:[
  ['Build it',
@@ -311,8 +349,12 @@ const STEPS=[
   {id:'ct',  name:'Compression test', cam:{az:.45,el:.4,r:3.7,tg:[0,.8,-.1]},
     variants:[['SP','Pops clean (CTM14 SP)'],['SC','Collapses (CTE4 SC)'],['RP','Breaks, stays put (CTH24 RP)'],
       ['PC','Top layer crushes (CTE6 PC)'],['N','No fracture (CTN)']]},
+  {id:'dt',  name:'Deep tap', cam:{az:.5,el:.52,r:3.9,tg:[0,.45,-.15]},
+    variants:[['SC','Collapses (DTM17 SC)'],['RP','Breaks, stays put (DTH26 RP)'],['N','No fracture (DTN)']]},
   {id:'ect', name:'Extended column', cam:{az:.45,el:.42,r:4.2,tg:[0,.78,-.1]},
     variants:[['P','Propagates (ECTP)'],['N','No propagation (ECTN)'],['X','No fracture (ECTX)'],['PV','During isolation (ECTPV)']]},
+  {id:'rb',  name:'Rutschblock', cam:{az:.7,el:.45,r:6.9,tg:[0,1,-.75]},
+    variants:[['2','Slides when stepped on (RB2)'],['4','Slides on a jump (RB4)'],['6','Edge breaks late (RB6)'],['7','Nothing slides (RB7)']]},
   {id:'pst', name:'Propagation saw', cam:{az:.95,el:.4,r:4.4,tg:[.1,.72,-.45]},
     variants:[['END','Runs to end'],['ARR','Arrests'],['SF','Slab fracture']]}
 ];
@@ -350,7 +392,7 @@ disclaimer.addEventListener('click',e=>{ if(e.target===disclaimer) disclaimer.cl
 disclaimer.addEventListener('close',()=>history.replaceState(null,'',back||location.pathname+location.search));
 
 let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
-const first=fromHash()||{i:3};
+const first=fromHash()||{i:STEPS.findIndex(s=>s.id==='ect')};
 load(first.i);
 if(location.hash==='#disclaimer') disclaimer.showModal();
 const view=$('view'), canvas=$('c');
@@ -374,7 +416,8 @@ sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0005; 
 Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:12}); sun.shadow.camera.updateProjectionMatrix();
 const root=new THREE.Group(); root.rotation.x=.26; scene.add(root);
 
-const mats=LAYERS.map(l=>new THREE.MeshLambertMaterial({color:l.col}));
+const layerMats={};
+const layerMat=c=>layerMats[c]||(layerMats[c]=new THREE.MeshLambertMaterial({color:c}));
 const M={
   floor:new THREE.MeshLambertMaterial({color:0xa3b4c4}),
   cut:new THREE.MeshBasicMaterial({color:0x2c4254}),
@@ -390,18 +433,19 @@ const M={
 // the flat-coloured cut and crack marks are drawn on, so they stay out of the shadow pass
 function solid(geo,mat){const m=new THREE.Mesh(geo,mat); m.castShadow=m.receiveShadow=!mat.isMeshBasicMaterial; return m;}
 function box(w,h,d,mat){return solid(new THREE.BoxGeometry(w,h,d),mat);}
-function layered(x0,x1,z0,z1,y0,y1){
+function layered(x0,x1,z0,z1,y0,y1,pack){
   if(y0===undefined){y0=0;y1=H;}
   const g=new THREE.Group();
-  LAYERS.forEach((l,i)=>{const a=Math.max(y0,l.y0),b=Math.min(y1,l.y1); if(b-a<1e-4)return;
-    const m=box(x1-x0,b-a,z1-z0,mats[i]); m.position.set((x0+x1)/2,(a+b)/2,(z0+z1)/2); g.add(m);});
+  (pack||LAYERS).forEach(l=>{const a=Math.max(y0,l.y0),b=Math.min(y1,l.y1); if(b-a<1e-4)return;
+    const m=box(x1-x0,b-a,z1-z0,layerMat(l.col)); m.position.set((x0+x1)/2,(a+b)/2,(z0+z1)/2); g.add(m);});
   return g;
 }
 function floor(g){const f=box(3,.06,3.3,M.floor); f.position.set(0,-.03,-.35); g.add(f);}
-function slot(g,x0,x1,z0,z1,yb){
+function slot(g,x0,x1,z0,z1,yb,top){
+  top=(top||H)+.003;
   const geo=new THREE.BoxGeometry(x1-x0,1,z1-z0); geo.translate(0,-.5,0);
-  const m=solid(geo,M.cut); m.position.set((x0+x1)/2,H+.003,(z0+z1)/2); m.visible=false; g.add(m);
-  return p=>{m.visible=p>.001; m.scale.y=Math.max(p,.001)*(H+.003-yb);};
+  const m=solid(geo,M.cut); m.position.set((x0+x1)/2,top,(z0+z1)/2); m.visible=false; g.add(m);
+  return p=>{m.visible=p>.001; m.scale.y=Math.max(p,.001)*(top-yb);};
 }
 function makeSaw(){ // blade points toward -z, blade plane is vertical
   const g=new THREE.Group();
@@ -453,6 +497,25 @@ function makeHandTool(kind){ // what gets pushed into the wall for each hardness
     fist(.2); wrist=.24;}
   const arm=solid(new THREE.CylinderGeometry(.03,.034,.16,12),M.sleeve); arm.rotation.x=Math.PI/2; arm.position.z=wrist+.08; g.add(arm);
   return g;
+}
+const UP=new THREE.Vector3(0,1,0), ba=new THREE.Vector3(), bb=new THREE.Vector3();
+function bone(g,r,mat){ // a segment that can be stretched between two points each frame
+  const m=solid(new THREE.CylinderGeometry(r,r,1,12),mat); g.add(m);
+  return (a,b)=>{ba.fromArray(a); bb.fromArray(b); m.position.copy(ba).add(bb).multiplyScalar(.5);
+    bb.sub(ba); m.scale.y=bb.length(); m.quaternion.setFromUnitVectors(UP,bb.normalize());};
+}
+function makeSkier(){ // origin between the feet, skis along x, facing +x
+  const g=new THREE.Group(), L=.44, FOOT=.04;
+  [-.1,.1].forEach(z=>{const s=box(1.6,.014,.075,M.dark); s.position.set(.08,.007,z); g.add(s);});
+  const legs=[-.1,.1].map(z=>({z,thigh:bone(g,.055,M.glove),shin:bone(g,.046,M.glove)}));
+  const torso=bone(g,.11,M.sleeve), arms=[-.17,.17].map(z=>({z,set:bone(g,.04,M.sleeve)}));
+  const head=solid(new THREE.SphereGeometry(.1,16,12),M.tool); g.add(head);
+  return {g,pose(crouch){ // 0 standing, 1 knees fully bent
+    const hip=lerp(.86,.56,crouch), mid=(hip+FOOT)/2, knee=Math.sqrt(Math.max(L*L-(hip-FOOT)*(hip-FOOT)/4,0)), lean=.1+.25*crouch;
+    legs.forEach(l=>{l.thigh([0,hip,l.z],[knee,mid,l.z]); l.shin([knee,mid,l.z],[0,FOOT,l.z]);});
+    torso([0,hip,0],[lean,hip+.5,0]); head.position.set(lean*1.25,hip+.66,0);
+    arms.forEach(a=>a.set([lean,hip+.45,a.z],[lean+.18+.1*crouch,hip+.12,a.z]));
+  }};
 }
 function makeProbe(){return solid(new THREE.CylinderGeometry(.007,.007,1.5,8),M.dark);}
 function makeCord(n){
@@ -532,17 +595,33 @@ const ECT_OUT={
   PV:{f:0,len:1,run:.4,slide:.11,cap:'The weak layer fractured across the whole column before any tapping.',
     badge:{code:'ECTPV',text:'Crossed the whole column during isolation.',tone:'warn'}}
 };
+const DT_OUT={
+  SC:{f:17,at:17,len:1,collapse:.6,cap:'Tap 17: the deep layer collapses under the column.',
+    badge:{code:'DTM17 (SC)',text:'Moderate, sudden collapse on the layer 95 cm down.',tone:'warn'}},
+  RP:{f:26,at:26,len:1,cap:'Tap 26: a flat fracture crosses the deep layer, but the block does not slide.',
+    badge:{code:'DTH26 (RP)',text:'Hard, resistant planar on the layer 95 cm down.'}},
+  N:{f:30,end:'Thirty taps done. The deep layer did not fracture.',badge:{code:'DTN',text:'No fracture in 30 taps.'}}
+};
 
-function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
-  const ect=kind==='ect', o=(ect?ECT_OUT:CT_OUT)[v], pv=v==='PV';
-  const xl=ect?-.45:-.15, xr=-xl, W=xr-xl, d=.3, yb=.35, bx=ect?.32:0, yF=o.yF||WL1;
+function buildColumn(g,kind,v){ // kind: 'ct' | 'ect' | 'dt'
+  const ect=kind==='ect', dt=kind==='dt', o=(ect?ECT_OUT:dt?DT_OUT:CT_OUT)[v], pv=v==='PV';
+  const xl=ect?-.45:-.15, xr=-xl, W=xr-xl, d=.3, bx=ect?.32:0;
+  // the deep tap column is the same size, standing in a bench that leaves 15 cm of snow over the deep layer
+  const T=dt?DW1+.15:H, yb=dt?.1:.35, w0=dt?DW0:WL0, w1=dt?DW1:WL1, wm=(w0+w1)/2, yF=o.yF||w1, S=dt?3.2:0;
+  const lay=(x0,x1,z0,z1,y0,y1)=>layered(x0,x1,z0,z1,y0===undefined?0:y0,y1===undefined?H:y1,dt?DEEP:LAYERS);
   floor(g);
-  g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-d));
-  g.add(layered(xl,xr,-d,0,0,WL0));
-  const wl=layered(xl,xr,-d,0,WL0,WL1); g.add(wl);
-  if(yF>WL1) g.add(layered(xl,xr,-d,0,WL1,yF));
-  const slab=layered(xl,xr,-d,0,yF,H); g.add(slab);
-  const sL=slot(g,xl-.012,xl+.012,-d-.012,.004,yb), sR=slot(g,xr-.012,xr+.012,-d-.012,.004,yb), sB=slot(g,xl,xr,-d-.012,-d+.012,yb);
+  let bench=null;
+  if(dt){
+    const bw=.6, bd=.75;
+    g.add(lay(-1.5,-bw,-2,0)); g.add(lay(bw,1.5,-2,0)); g.add(lay(-bw,bw,-2,-bd));
+    g.add(lay(-bw,xl,-bd,0,0,T)); g.add(lay(xr,bw,-bd,0,0,T)); g.add(lay(xl,xr,-bd,-d,0,T));
+    bench=lay(-bw,bw,-bd,0,T,H); g.add(bench);
+  } else { g.add(lay(-1.5,xl,-2,0)); g.add(lay(xr,1.5,-2,0)); g.add(lay(xl,xr,-2,-d)); }
+  g.add(lay(xl,xr,-d,0,0,w0));
+  const wl=lay(xl,xr,-d,0,w0,w1); g.add(wl);
+  if(yF>w1) g.add(lay(xl,xr,-d,0,w1,yF));
+  const slab=lay(xl,xr,-d,0,yF,T); g.add(slab);
+  const sL=slot(g,xl-.012,xl+.012,-d-.012,.004,yb,T), sR=slot(g,xr-.012,xr+.012,-d-.012,.004,yb,T), sB=slot(g,xl,xr,-d-.012,-d+.012,yb,T);
   const cg=new THREE.BoxGeometry(1,.014,.012); cg.translate(-.5,0,0);
   const crack=solid(cg,M.crack); crack.position.set(xr,yF,.006); crack.visible=false; g.add(crack);
   const saw=makeSaw(); g.add(saw);
@@ -550,7 +629,7 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
   const cord=makeCord(6); g.add(cord.line);
   const shovel=makeShovel(); g.add(shovel);
   // the tester stands in the pit, a little to the left, and reaches over the wall
-  const shoulder=[bx-.18,H+.3,.4], wrist=[bx,H+.032,-d/2+.08];
+  const shoulder=[bx-.18,T+.3,.4], wrist=[bx,T+.032,-d/2+.08];
   const arm=makeArm(Math.hypot(wrist[0]-shoulder[0],wrist[2]-shoulder[2]),shoulder[1]-wrist[1]);
   arm.g.position.set(shoulder[0],shoulder[1],shoulder[2]); arm.g.rotation.y=Math.atan2(shoulder[0]-wrist[0],shoulder[2]-wrist[2]); g.add(arm.g);
   const T0=7.9, P=.3, tapT=k=>T0+(k-.5)*P;
@@ -567,40 +646,121 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
   if(o.cap) phases.push([tf,o.cap]);
   if(o.end) phases.push([tEnd+.3,o.end]);
   phases.sort((a,b)=>a[0]-b[0]);
-  return {dur,
+  const inst={dur,
     update(t){
       const pL=seg(t,1,2.6), pR=seg(t,2.6,4.2); sL(pL); sR(pR);
       saw.visible=t>1&&t<4.2;
-      if(saw.visible){const r=t>=2.6; saw.position.set(r?xr:xl,H-(r?pR:pL)*(H-yb),.03*Math.sin(t*16));}
+      if(saw.visible){const r=t>=2.6; saw.position.set(r?xr:xl,T-(r?pR:pL)*(T-yb),.03*Math.sin(t*16));}
       const pp=ease(seg(t,4.2,4.9)); probes.forEach(p=>{p.visible=t>4.2; p.position.y=.75+(1-pp)*1;});
       let pc=seg(t,4.9,7); if(pv) pc=Math.min(pc,.8); sB(pc);
       cord.line.visible=t>4.9&&(pv||t<7.3);
-      const cy=H-pc*(H-yb);
+      const cy=T-pc*(T-yb);
       cord.set([[xl+.12,cy+.32,.5],[xl,cy,.02],[xl,cy,-d],[xr,cy,-d],[xr,cy,.02],[xr-.12,cy+.32,.5]]);
 
       const ts=tapState(t,T0,P,o.f);
       // every landing pushes the block down a few millimetres, harder at each stage, and it springs back
       const hit=ts.n?[.002,.004,.006][ts.n<=10?0:ts.n<=20?1:2]*Math.exp(-7*ts.since):0;
       const cp=ease(seg(t,tf,tf+(o.run||.12)));
-      const drop=(WL1-WL0)*(o.collapse||0)*ease(seg(t,tf,tf+.25));
+      const drop=(w1-w0)*(o.collapse||0)*ease(seg(t,tf,tf+.25));
       const sq=o.squash&&ts.n>o.at?o.squash*clamp((ts.n-o.at-1+ease(clamp(ts.since*4,0,1)))/(o.f-o.at),0,1):0;
-      const s=o.slide?ease(seg(t,tf+.15,tf+1.1)):0, sink=drop+hit+s*.012, top=yF+(H-yF)*(1-sq)-sink;
+      const s=o.slide?ease(seg(t,tf+.15,tf+1.1)):0, sink=drop+hit+s*.012, top=yF+(T-yF)*(1-sq)-sink;
       crack.visible=cp>0&&!!o.len; crack.scale.set(Math.max(cp*(o.len||0)*W,.001),o.squash?2.2:1,1); crack.position.y=yF-drop;
-      wl.scale.y=1-drop/(WL1-WL0); wl.position.y=WL0*drop/(WL1-WL0);
+      wl.scale.y=1-drop/(w1-w0); wl.position.y=w0*drop/(w1-w0);
       slab.scale.y=1-sq; slab.position.set(0,yF*sq-sink,s*(o.slide||0));
       shovel.visible=!pv&&t>7; shovel.position.set(bx,top+.008+(1-ease(seg(t,7,7.7)))*.5,-d/2+s*(o.slide||0));
-      arm.g.visible=!pv&&t>7.4; arm.g.position.y=shoulder[1]+top-H; arm.pose(ts.joint,ts.y);
+      arm.g.visible=!pv&&t>7.4; arm.g.position.y=shoulder[1]+top-T; arm.pose(ts.joint,ts.y);
     },
     labels:[
-      {p:[0,H+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
-      {p:[xr+.2,H+.07,-d/2],text:'30 cm upslope',t1:7},
-      {p:[xl-.4,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'},
-      {p:[0,H+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
-      {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}]
+      {p:[0,T+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
+      {p:[xr+.2,T+.07,-d/2],text:'30 cm upslope',t1:7},
+      {p:[xl-.4,wm+.06,.02],text:dt?'deep weak layer, 95 cm down':'weak layer, 45 cm down',cls:'weak'},
+      {p:[0,T+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
+      {p:[bx,T+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}]
       .concat(o.yF?[{p:[xl-.4,o.yF+.06,.02],text:'base of the new snow, 15 cm down',t0:tf}]:[]),
     phases,
     hud(t){ if(pv) return ''; const n=tapState(t,T0,P,o.f).n; return n?('Tap '+n+' / 30, '+stageName(n)):''; },
     badge:t=>t>tBadge?o.badge:null};
+  if(!dt) return inst;
+  // the deep tap test first clears the snow above, then runs the same sequence S seconds later
+  inst.labels.forEach(l=>{ if(l.t1!==undefined){l.t1+=S; l.t0=(l.t0||0)+S;} else if(l.t0!==undefined) l.t0+=S; });
+  return {dur:dur+S,
+    update(t){
+      const p=ease(seg(t,.8,S-.4)); bench.visible=p<.999; bench.scale.y=Math.max(1-p,.001); bench.position.y=T*p;
+      inst.update(t-S);
+    },
+    labels:inst.labels.concat([{p:[.4,T+.07,.02],text:'15 cm left above the layer',t0:S-.6,t1:S+1}]),
+    phases:[[0,'This weak layer is 95 cm down, too deep for taps on the surface to reach.'],
+      [.8,'Shovel the snow away until 15 cm is left above the weak layer.']].concat(phases.map(p=>[p[0]+S,p[1]])),
+    hud:t=>inst.hud(t-S), badge:t=>inst.badge(t-S)};
+}
+
+// Rutschblock loading: each load lands at t and its step starts at t0. The score is the step that released the block.
+const RB_LOADS=[
+  {n:2,t0:5.5,t:6,kind:'step',z:-1.2,cap:'Step down gently onto the upper part of the block.'},
+  {n:3,t0:7,t:7.6,kind:'push',cap:'Push down once, dropping from straight legs to bent knees.'},
+  {n:4,t0:8.3,t:9.2,kind:'jump',cap:'Jump up and land on the same spot.'},
+  {n:5,t0:10,t:10.8,kind:'jump',cap:'Jump again on the same spot.'},
+  {n:6,t0:12,t:12.6,kind:'step',z:-.85,cap:'Step down another 35 cm, push once, then jump three times.'},
+  {n:6,t0:12.9,t:13.5,kind:'push'},{n:6,t0:13.6,t:14.4,kind:'jump'},{n:6,t0:14.5,t:15.3,kind:'jump'},{n:6,t0:15.4,t:16.2,kind:'jump'}
+];
+// `at` is the load that releases the block, and `zs` is where the slab breaks: everything downslope of it slides
+const RB_OUT={
+  2:{at:0,cap:'The whole block slides as soon as the skier steps onto it.',
+    badge:{code:'RB2, whole block',text:'Released under body weight alone.',tone:'warn'}},
+  4:{at:2,zs:-1.32,cap:'First jump: most of the block slides, breaking just above the skis.',
+    badge:{code:'RB4, most of block',text:'Released on the first jump.'}},
+  6:{at:7,zs:-.5,cap:'Second jump from the middle: only the lower edge of the block breaks away.',
+    badge:{code:'RB6, edge of block',text:'Released late, and only an edge.'}},
+  7:{end:'All six loading steps done. Nothing slid.',badge:{code:'RB7',text:'No release.'}}
+};
+function buildRB(g,v){
+  const o=RB_OUT[v], xl=-1, xr=1, D=1.5, yb=.6, zs=o.zs===undefined?-D:o.zs;
+  const fail=o.at===undefined?null:RB_LOADS[o.at], tf=fail?fail.t:1e9, tEnd=fail?tf:RB_LOADS[RB_LOADS.length-1].t;
+  floor(g);
+  g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-D));
+  g.add(layered(xl,xr,-D,0,0,WL1));
+  const front=layered(xl,xr,zs,0,WL1,H); g.add(front);
+  if(zs>-D) g.add(layered(xl,xr,-D,zs,WL1,H));
+  const sL=slot(g,xl-.012,xl+.012,-D-.012,.004,yb), sR=slot(g,xr-.012,xr+.012,-D-.012,.004,yb), sB=slot(g,xl,xr,-D-.012,-D+.012,yb);
+  const cg=new THREE.BoxGeometry(1,.014,.012); cg.translate(-.5,0,0);
+  const crack=solid(cg,M.crack); crack.position.set(xr,WL1,.006); crack.visible=false; g.add(crack);
+  const saw=makeSaw(); g.add(saw);
+  const cord=makeCord(6); g.add(cord.line);
+  const skier=makeSkier(); g.add(skier.g);
+  const phases=[[0,'Mark a block 2 m across the slope and 1.5 m upslope.'],[1,'Cut both sides to below the weak layer.'],
+    [3,'Cut the back with a cord, so the block stands free.'],[4.7,'A skier comes down to the block from above.']];
+  RB_LOADS.forEach(e=>{ if(e.cap&&e.t0<tf) phases.push([e.t0,e.cap]); });
+  if(o.cap) phases.push([tf,o.cap]);
+  if(o.end) phases.push([tEnd+.5,o.end]);
+  return {dur:tEnd+(fail?3.2:2.5),
+    update(t){
+      const pL=seg(t,1,2), pR=seg(t,2,3), pB=seg(t,3,4.7); sL(pL); sR(pR); sB(pB);
+      saw.visible=t>1&&t<3;
+      if(saw.visible){const r=t>=2; saw.position.set(r?xr:xl,H-(r?pR:pL)*(H-yb),.03*Math.sin(t*16));}
+      const cy=H-pB*(H-yb);
+      cord.line.visible=t>3&&t<4.9;
+      cord.set([[xl-.15,cy+.32,.5],[xl,cy,.02],[xl,cy,-D],[xr,cy,-D],[xr,cy,.02],[xr+.15,cy+.32,.5]]);
+      let z=-1.8, crouch=0, y=0, hit=0;
+      RB_LOADS.forEach(e=>{ if(e.t>tf) return;
+        if(e.kind==='step'){const p=ease(seg(t,e.t-.5,e.t)); z=lerp(z,e.z,p); y=Math.max(y,.06*Math.sin(Math.PI*p));}
+        else if(e.kind==='push') crouch=Math.max(crouch,ease(seg(t,e.t-.45,e.t))*(1-.75*seg(t,e.t,e.t+.5)));
+        else { crouch=Math.max(crouch,.55*Math.sin(Math.PI*seg(t,e.t-.85,e.t-.4)),t>=e.t?.7*Math.exp(-5*(t-e.t)):0);
+          y=Math.max(y,.2*Math.sin(Math.PI*seg(t,e.t-.4,e.t))); }
+        if(t>=e.t&&e.kind!=='step') hit=Math.max(hit,.006*Math.exp(-7*(t-e.t)));
+      });
+      const on=z>zs, cp=ease(seg(t,tf,tf+.3)), s=ease(seg(t,tf+.15,tf+1.3));
+      crack.visible=cp>0; crack.scale.x=Math.max(cp*(xr-xl),.001);
+      front.position.set(0,-s*.012-(on?hit:0),s*.3);
+      skier.g.visible=t>4.6; skier.pose(crouch);
+      skier.g.position.set(0,H+y-(on?s*.012+hit:0),z+(on?s*.3:0));
+    },
+    labels:[
+      {p:[0,H+.07,.02],text:'2 m across the slope',t1:4.7},
+      {p:[xr+.15,H+.07,-D/2],text:'1.5 m upslope',t1:4.7},
+      {p:[xl-.2,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'}],
+    phases,
+    hud(t){ let n=0; RB_LOADS.forEach(e=>{ if(t>=e.t0&&e.t0<=tf) n=e.n; }); return n?'Loading step '+n+' of 6':''; },
+    badge:t=>t>(fail?tf+1.3:tEnd+.5)?o.badge:null};
 }
 
 function buildPST(g,v){
@@ -691,7 +851,7 @@ load=function(i,v,quiet){
   const step=STEPS[i], sameStep=i===stepIndex, firstLoad=!inst;
   stepIndex=i; variant=step.variants?(v||step.variants[0][0]):null;
   clearRoot();
-  inst=step.id==='pit'?buildPit(root):step.id==='hand'?buildHand(root):step.id==='pst'?buildPST(root,variant):buildColumn(root,step.id,variant);
+  inst=step.id==='pit'?buildPit(root):step.id==='hand'?buildHand(root):step.id==='pst'?buildPST(root,variant):step.id==='rb'?buildRB(root,variant):buildColumn(root,step.id,variant);
   inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=l.text; e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
   if(!sameStep) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;

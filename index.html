@@ -93,6 +93,23 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .track input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
 .variants{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .variants small{font-size:13px;color:var(--muted)}
+.quiz{display:flex;flex-direction:column;gap:8px}
+.quiz p{margin:0}
+.qprompt{font-weight:500}
+.chip:disabled{cursor:default}
+.chip:disabled:not([aria-pressed="true"]){opacity:.6}
+.chip.wrong{border-color:var(--weak);color:var(--weak);text-decoration:line-through;opacity:1}
+.sub{margin:0 0 12px;color:var(--muted);max-width:70ch}
+.bform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
+.bfields{display:contents}
+.bform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.bform select,.bform input{font:400 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+.bform select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bout{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
+#b-line{flex:1;min-width:200px;min-height:42px;font:500 17px var(--mono);background:var(--bg);border:1px solid var(--line);
+  border-radius:8px;padding:8px 12px}
+#b-read{margin:0}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .seg{display:flex;margin-left:auto}
 .seg .chip{border-radius:0}
@@ -191,7 +208,18 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <button class="btn" id="speed" type="button" aria-label="Playback speed 1×">1×</button>
       </div>
       <div class="variants" id="variants" hidden></div>
+      <div class="quiz" id="quiz" hidden>
+        <p class="qprompt" id="q-prompt"></p>
+        <div class="variants" id="q-opts"></div>
+        <p id="q-feed" aria-live="polite"></p>
+        <div class="variants">
+          <button class="btn" id="q-next" type="button" hidden>Next one</button>
+          <button class="btn" id="q-stop" type="button">Leave the quiz</button>
+          <span class="stepno" id="q-score"></span>
+        </div>
+      </div>
       <div class="tools">
+        <button class="btn" id="quiz-start" type="button">Quiz me</button>
         <button class="btn" id="copy" type="button" aria-live="polite">Copy link</button>
         <button class="btn" id="print" type="button">Print field card</button>
         <span class="stepno" id="units-note" hidden>Results are still written in centimetres.</span>
@@ -204,6 +232,20 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   </section>
 
   <section class="notes" id="notes"></section>
+
+  <section class="card" id="builder" aria-labelledby="builder-title">
+    <h2 id="builder-title">Write down your own result</h2>
+    <p class="sub">Fill in what you saw and the field-book line is written for you. Depths and lengths are in centimetres, the way they are recorded.</p>
+    <form class="bform" id="bform">
+      <label>Test<select id="b-test"></select></label>
+      <div class="bfields" id="b-fields"></div>
+    </form>
+    <div class="bout">
+      <output id="b-line" for="b-test"></output>
+      <button class="btn" id="b-copy" type="button" aria-live="polite">Copy</button>
+    </div>
+    <p class="sub" id="b-read" aria-live="polite"></p>
+  </section>
 
   <aside class="limits">
     <p><strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.</p>
@@ -245,6 +287,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
 const ease=p=>p*p*(3-2*p);
 const lerp=(a,b,p)=>a+(b-a)*p;
+const stageName=n=>n<=10?'from the wrist':n<=20?'from the elbow':'from the shoulder';
 // storage is blocked in some private modes; a setting then just does not stick
 const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
 
@@ -346,7 +389,7 @@ dt:[
  ['Record it',
   '<dl><dt>DTV</dt><dd>Fractures while you isolate it</dd><dt>DTE 1–10</dt><dd>Easy, wrist taps</dd><dt>DTM 11–20</dt><dd>Moderate, elbow taps</dd>'+
   '<dt>DTH 21–30</dt><dd>Hard, shoulder taps</dd><dt>DTN</dt><dd>No fracture</dd></dl>'+
-  '<p style="margin-top:10px">Add how it broke and the real depth of the layer, measured from the surface before you dug: <code>DTM17 (SC) down 95</code>.</p>'],
+  '<p style="margin-top:10px">It is written like a compression test with DT in place of CT. Add how it broke and the real depth of the layer, measured from the surface before you dug: <code>DTM17 (SC) down 95</code>.</p>'],
  ['What it tells you',
   '<p>What kind of fracture a deep layer produces: sudden (SP or SC) or not. Sudden fractures on a deep, persistent layer are a reason for caution.</p>'+
   '<p>Because you removed most of the snow above the layer, the tap count says little about how easily a skier could trigger it from the surface.</p>']
@@ -383,8 +426,7 @@ rb:[
   '<dt>RB6</dt><dd>Hard or deep slab: skis off, jump on the same spot. Soft slab: skis on, step down another 35 cm, push once, then jump three times</dd>'+
   '<dt>RB7</dt><dd>None of the steps released a clean slab</dd></dl>'],
  ['Record it',
-  '<p>Write the score, how much of the block released, and the depth of the layer.</p>'+
-  '<dl><dt>WB</dt><dd>Whole block</dd><dt>MB</dt><dd>Most of the block</dd><dt>EB</dt><dd>Only an edge of the block</dd></dl>'],
+  '<p>Write the score, then how much of the block released (the whole block, most of it, or only an edge), then the depth of the layer: <code>RB4, most of block, down 45</code>.</p>'],
  ['What it tells you',
   '<p>It loads a much bigger area than the column tests, with a real skier. Low scores (1 to 3) point to a layer that is easy to trigger, 4 and 5 sit in between, and 6 and 7 suggest it is hard to trigger here. A whole block releasing is more worrying than an edge.</p>'+
   '<p>It takes two people and a lot of digging, and it is still one spot on one slope.</p>']
@@ -445,6 +487,72 @@ function renderCard(){
     '<p class="fine">One pit is one point on one slope. Use tests to look for reasons to back off, never as permission to ski or ride a slope. '+
     'londo.me/snow-pit-tests</p>');
 }
+/* ---------- result builder ---------- */
+const CHARS=[['SP','sudden planar'],['SC','sudden collapse'],['RP','resistant planar'],['PC','progressive compression'],['BRK','break']];
+const pickOne=(id,label,opts)=>'<label>'+label+'<select id="'+id+'">'+opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label>';
+const number=(id,label,min,max,val)=>'<label>'+label+'<input id="'+id+'" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" value="'+val+'"></label>';
+const TAPPED=pickOne('b-when','It fractured',[['tap','on a tap'],['iso','while isolating it'],['no','not at all']])+number('b-tap','Tap number',1,30,14)+
+  pickOne('b-char','How it broke',CHARS.map(c=>[c[0],c[0]+', '+c[1]]));
+const DEPTH=number('b-depth','Depth of the layer (cm)',1,500,45);
+const RB_SAID=['it slid while being dug or cut','it slid when the skier stepped onto it','it slid when the skier pushed down','it slid on the first jump',
+  'it slid on the second jump','it slid on the last loading step','nothing slid in six loading steps'];
+const FORMS={
+  ct:['Compression test',TAPPED+DEPTH],
+  dt:['Deep tap test',TAPPED+DEPTH],
+  ect:['Extended column test',pickOne('b-when','The fracture',[['P','crossed the whole column'],['N','started but did not cross'],
+    ['PV','crossed while isolating it'],['X','never started']])+number('b-tap','Tap it started on',1,30,12)+DEPTH],
+  rb:['Rutschblock',pickOne('b-score','Loading step it released on',RB_SAID.map((s,i)=>[i+1,(i+1)+(i<6?'':', no release')]))+
+    pickOne('b-rel','How much released',[['whole block','the whole block'],['most of block','most of the block'],['edge of block','only an edge']])+DEPTH],
+  pst:['Propagation saw test',number('b-cut','Saw cut when it ran (cm)',1,300,35)+number('b-len','Column length (cm)',30,300,100)+
+    pickOne('b-res','The fracture',[['END','ran to the end'],['ARR','stopped on its own'],['SF','stopped where the slab broke']])+DEPTH]
+};
+// returns [the line to write down, what it means]; an empty line means something still needs filling in
+function builderResult(){
+  const test=$('b-test').value, val=id=>$(id).value, int=id=>parseInt(val(id),10);
+  const show=(id,on)=>{$(id).closest('label').hidden=!on;};
+  const depth=int('b-depth'), down=depth>0?' down '+depth:'';
+  if(test==='ct'||test==='dt'){
+    const P=test.toUpperCase(), when=val('b-when'), tap=int('b-tap'), ch=CHARS.find(c=>c[0]===val('b-char'));
+    const how=ch[1].charAt(0).toUpperCase()+ch[1].slice(1)+'.'+(ch[0]==='SP'||ch[0]==='SC'?' Sudden fractures are the ones to take most seriously.':'');
+    show('b-tap',when==='tap'); show('b-char',when!=='no'); show('b-depth',when!=='no');
+    if(when==='no') return [P+'N','No fracture in 30 taps.'];
+    if(when==='iso') return [P+'V ('+ch[0]+')'+down,'Very easy: it fractured before any taps. '+how];
+    if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
+    const k=tap<=10?0:tap<=20?1:2;
+    return [P+'EMH'[k]+tap+' ('+ch[0]+')'+down,['Easy','Moderate','Hard'][k]+': it fractured on tap '+tap+', '+stageName(tap)+'. '+how];
+  }
+  if(test==='ect'){
+    const when=val('b-when'), tap=int('b-tap'), tapped=when==='P'||when==='N';
+    show('b-tap',tapped); show('b-depth',when!=='X');
+    if(when==='X') return ['ECTX','No fracture in 30 taps.'];
+    if(when==='PV') return ['ECTPV'+down,'The fracture crossed the whole column while you were isolating it. Treat similar slopes as suspect.'];
+    if(!(tap>=1&&tap<=30)) return ['','Enter a tap number from 1 to 30.'];
+    return ['ECT'+when+tap+down,when==='P'?'The fracture started on tap '+tap+' and crossed the whole column. It both started and travelled, so treat similar slopes as suspect.':
+      'A fracture started on tap '+tap+' but did not cross the column.'];
+  }
+  if(test==='rb'){
+    const score=int('b-score'), said=RB_SAID[score-1].charAt(0).toUpperCase()+RB_SAID[score-1].slice(1);
+    show('b-rel',score<7); show('b-depth',score<7);
+    return score===7?['RB7',said+'.']:['RB'+score+', '+val('b-rel')+(down?','+down:''),said+', and '+$('b-rel').selectedOptions[0].textContent+' released.'];
+  }
+  const cut=int('b-cut'), len=int('b-len'), res=val('b-res'), pct=Math.round(cut/len*100);
+  if(!(len>=30)) return ['','Enter the column length, 30 cm or more.'];
+  if(!(cut>=1&&cut<=len)) return ['','Enter a saw cut between 1 cm and the column length.'];
+  return ['PST '+cut+'/'+len+' ('+res+')'+down,res==='SF'?'The slab broke before the fracture reached the end of the column.':
+    res==='ARR'?'The fracture stopped on its own after '+pct+'% of the column was cut.':
+    pct<50?'It ran to the end after '+pct+'% of the column was cut. Under half, and to the end, means propagation is likely.':
+    'It ran to the end, but only after '+pct+'% of the column was cut.'];
+}
+function updateBuilder(){
+  const r=builderResult();
+  $('b-line').textContent=r[0]; $('b-read').textContent=r[1]; $('b-copy').disabled=!r[0];
+}
+$('b-test').innerHTML=Object.keys(FORMS).map(k=>'<option value="'+k+'">'+FORMS[k][0]+'</option>').join('');
+$('b-test').addEventListener('change',()=>{ $('b-fields').innerHTML=FORMS[$('b-test').value][1]; updateBuilder(); });
+$('bform').addEventListener('input',e=>{ if(e.target.id!=='b-test') updateBuilder(); });
+$('bform').addEventListener('submit',e=>e.preventDefault());
+$('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
+
 let cur=0, refresh=()=>{};
 const LEAD=$('lead').textContent;
 function setUnits(u){
@@ -458,8 +566,10 @@ $('u-in').addEventListener('click',()=>setUnits('in'));
 $('print').addEventListener('click',()=>window.print());
 function flash(b,msg){ const was=b.dataset.label||(b.dataset.label=b.textContent); b.textContent=msg; setTimeout(()=>{b.textContent=was;},1600); }
 const copyBtn=$('copy');
-copyBtn.hidden=!navigator.clipboard;
-copyBtn.addEventListener('click',()=>navigator.clipboard.writeText(location.href).then(()=>flash(copyBtn,'Copied'),()=>flash(copyBtn,'Could not copy')));
+copyBtn.hidden=$('b-copy').hidden=!navigator.clipboard;
+const copyText=(b,text)=>navigator.clipboard.writeText(text).then(()=>flash(b,'Copied'),()=>flash(b,'Could not copy'));
+copyBtn.addEventListener('click',()=>copyText(copyBtn,location.href));
+$('b-copy').addEventListener('click',()=>copyText($('b-copy'),$('b-line').textContent));
 function markTabs(i){
   cur=i;
   [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===i?'true':'false'); b.tabIndex=j===i?0:-1;});
@@ -491,7 +601,7 @@ let renderer=null;
 if(window.THREE){ try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }catch(e){ renderer=null; } }
 if(!renderer){
   $('caption').textContent='The 3D view could not load here. The build steps below still apply.';
-  view.hidden=true; document.querySelector('.controls').hidden=true;
+  view.hidden=true; document.querySelector('.controls').hidden=$('quiz-start').hidden=true;
   return;
 }
 
@@ -621,7 +731,6 @@ function tapState(t,t0,P,max){
   const joint=n<10?0:n<20?1:2;
   return {n,since,joint,y:[.05,.13,.26][joint]*Math.abs(Math.cos(Math.PI*u))};
 }
-const stageName=n=>n<=10?'from the wrist':n<=20?'from the elbow':'from the shoulder';
 
 /* ---------- builders: each returns {dur, update(t), labels, phases, hud(t), badge(t)} ---------- */
 function buildPit(g){
@@ -912,15 +1021,17 @@ const labelsBox=$('labels'), hud=$('hud'), badge=$('badge'), scrub=$('scrub'), p
   variantsBox=$('variants'), ticks=$('ticks'), stepno=$('stepno'), hint=$('hint'), speedBtn=$('speed');
 const wrap=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
 
+const quiz={on:false,done:false,right:0,asked:0,code:''};
+const qBox=$('quiz'), qOpts=$('q-opts'), qStart=$('quiz-start');
 function clearRoot(){
   root.traverse(o=>{if(o.geometry)o.geometry.dispose();});
   while(root.children.length) root.remove(root.children[0]);
   labelsBox.textContent=''; labelEls=[];
 }
 function renderVariants(step,keep){
-  if(keep){ variantsBox.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',step.variants[j][0]===variant?'true':'false')); return; }
+  if(!step.variants||quiz.on){variantsBox.hidden=true; variantsBox.textContent=''; return;}
+  if(keep&&variantsBox.children.length){ variantsBox.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',step.variants[j][0]===variant?'true':'false')); return; }
   variantsBox.textContent='';
-  if(!step.variants){variantsBox.hidden=true;return;}
   variantsBox.hidden=false;
   const s=document.createElement('small'); s.textContent='Result:'; variantsBox.appendChild(s);
   step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
@@ -937,11 +1048,13 @@ function setView(snap){
   cam.az=goal.az+wrap(cam.az-goal.az);
   if(snap||reduced){cam.az=goal.az; cam.el=goal.el; cam.r=goal.r; cam.tg.copy(goal.tg);}
 }
-load=function(i,v,quiet){
+const build=(step,g,v)=>step.id==='pit'?buildPit(g):step.id==='hand'?buildHand(g):step.id==='pst'?buildPST(g,v):step.id==='rb'?buildRB(g,v):buildColumn(g,step.id,v);
+load=function(i,v,quiet,asked){
+  if(quiz.on&&!asked) endQuiz();
   const step=STEPS[i], sameStep=i===stepIndex, firstLoad=!inst;
   stepIndex=i; variant=step.variants?(v||step.variants[0][0]):null;
   clearRoot();
-  inst=step.id==='pit'?buildPit(root):step.id==='hand'?buildHand(root):step.id==='pst'?buildPST(root,variant):step.id==='rb'?buildRB(root,variant):buildColumn(root,step.id,variant);
+  inst=build(step,root,variant);
   inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=U(l.text); e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
   if(!sameStep) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;
@@ -949,9 +1062,48 @@ load=function(i,v,quiet){
   here=step.id+(variant?'-'+variant.toLowerCase():'');
   if(!quiet) history.replaceState(null,'','#'+here);
 };
+/* ---------- quiz: a random test plays with its result hidden until you pick a code ---------- */
+// what a test gets recorded as, read from the last frame of a copy built off-screen
+function finalCode(i,v){
+  const g=new THREE.Group(), b=build(STEPS[i],g,v), code=b.badge(b.dur).code;
+  g.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  return code;
+}
+function ask(){
+  const tests=STEPS.map((s,i)=>i).filter(i=>STEPS[i].variants), pick=a=>a[Math.floor(Math.random()*a.length)];
+  let i,v; do{ i=pick(tests); v=pick(STEPS[i].variants)[0]; }while(i===stepIndex&&v===variant);
+  quiz.done=false; load(i,v,true,true);
+  quiz.code=inst.badge(inst.dur).code;
+  const codes=STEPS[i].variants.map(x=>finalCode(i,x[0]));
+  for(let k=codes.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1)); [codes[k],codes[j]]=[codes[j],codes[k]];}
+  $('q-prompt').textContent=STEPS[i].name+'. Watch it, then pick what you would write down.';
+  qOpts.textContent=''; $('q-feed').textContent=''; $('q-next').hidden=true;
+  codes.forEach(c=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=c;
+    b.addEventListener('click',()=>answer(b,c)); qOpts.appendChild(b);});
+}
+function answer(btn,code){
+  const ok=code===quiz.code;
+  quiz.done=true; quiz.asked++; if(ok) quiz.right++;
+  [...qOpts.children].forEach(b=>{b.disabled=true; b.setAttribute('aria-pressed',b.textContent===quiz.code?'true':'false');});
+  if(!ok) btn.classList.add('wrong');
+  $('q-feed').textContent=(ok?'Right. ':'Not quite, it is '+quiz.code+'. ')+U(inst.badge(inst.dur).text);
+  $('q-score').textContent=quiz.right+' of '+quiz.asked+' right';
+  t=inst.dur; playing=false;
+  $('q-next').hidden=false; $('q-next').focus();
+}
+function startQuiz(){
+  quiz.on=true; quiz.right=quiz.asked=0; $('q-score').textContent=''; qBox.hidden=false; qStart.hidden=true;
+  ask(); history.replaceState(null,'','#quiz');
+}
+function endQuiz(){ quiz.on=false; qBox.hidden=true; qStart.hidden=false; }
+qStart.addEventListener('click',startQuiz);
+$('q-next').addEventListener('click',ask);
+$('q-stop').addEventListener('click',()=>{ endQuiz(); renderVariants(STEPS[stepIndex]); history.replaceState(null,'','#'+here); qStart.focus(); });
+
 refresh=()=>{ inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); lastStep=-1; lastHud=lastBadge=null; };
 window.addEventListener('hashchange',()=>{
-  if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back='#'+here; disclaimer.showModal(); } return; }
+  if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back=quiz.on?'#quiz':'#'+here; disclaimer.showModal(); } return; }
+  if(location.hash==='#quiz'){ if(!quiz.on) startQuiz(); return; }
   const h=fromHash();
   if(h&&location.hash.slice(1)!==here) load(h.i,h.v,true);
 });
@@ -1034,7 +1186,7 @@ speedBtn.addEventListener('click',()=>{
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||disclaimer.open) return;
   const el=e.target, tag=el.tagName;
-  if(tag==='INPUT'||el.closest('#view')) return;
+  if(tag==='INPUT'||tag==='SELECT'||el.closest('#view')) return;
   // the current tab and the chosen result have nothing left to do, so Space on them is still play and pause
   if(e.key===' '){
     if(e.shiftKey||tag==='A'||(tag==='BUTTON'&&!el.matches('[aria-selected=true],[aria-pressed=true]'))) return;
@@ -1067,7 +1219,7 @@ function frame(now){
   const si=stepAt();
   if(si!==lastStep){caption.textContent=U(inst.phases[si][1]); stepno.textContent='Step '+(si+1)+' of '+inst.phases.length; lastStep=si;}
   const hs=U(inst.hud(t)); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
-  const b=inst.badge(t), key=b?b.code:'';
+  const b=quiz.on&&!quiz.done?null:inst.badge(t), key=b?b.code:'';
   if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=b.code; $('btext').textContent=U(b.text); badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}
   if(document.activeElement!==scrub||playing) scrub.value=t;
   const pct=Math.round(t/inst.dur*1000)/10;
@@ -1075,6 +1227,7 @@ function frame(now){
   const pl=playing?'Pause':(t>=inst.dur-.01?'Play again':'Play'); if(playBtn.textContent!==pl) playBtn.textContent=pl;
 }
 load(first.i,first.v,true); resize(); requestAnimationFrame(frame);
+if(location.hash==='#quiz') startQuiz();
 })();
 </script>
 </body>

@@ -1,9 +1,12 @@
 // Offline support: everything the page needs is cached on the first visit.
 const PREFIX = 'snow-pit-tests-';
-const CACHE = PREFIX + '1';
+const CACHE = PREFIX + '2';
 const FILES = [
   './',
   'favicon.svg',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
   'vendor/three.min.js',
   'fonts/ibm-plex-mono-400.woff2',
   'fonts/ibm-plex-mono-500.woff2',

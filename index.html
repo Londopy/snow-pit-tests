@@ -1481,6 +1481,8 @@ if(window.THREE){ try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,a
 if(!renderer){
   $('caption').textContent='The 3D view could not load here. The build steps below still apply.';
   view.hidden=true; document.querySelector('.controls').hidden=$('steps').hidden=$('quiz-start').hidden=true;
+  // links to a test from further down the page still open its notes
+  window.addEventListener('hashchange',()=>{ const h=fromHash(); if(h){ load(h.i); $('tabs').scrollIntoView(); } });
   return;
 }
 

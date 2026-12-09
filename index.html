@@ -109,7 +109,9 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .long .chip{white-space:normal;text-align:left;border-radius:10px}
 .steps summary{cursor:pointer;font:500 13px var(--body);color:var(--muted);width:fit-content;border-radius:6px}
 .steps summary:focus-visible,.steplink:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.steps ol{margin:8px 0 0;padding-left:1.6em;display:flex;flex-direction:column;gap:2px}
+.steps ol{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:step}
+.steps li{display:flex;align-items:flex-start;counter-increment:step}
+.steps li::before{content:counter(step) ".";flex:none;min-width:1.9em;padding:3px 0;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .steplink{font:inherit;color:var(--ink);background:none;border:0;padding:3px 6px;border-radius:6px;text-align:left;cursor:pointer}
 .steplink:hover{background:var(--bg)}
 li[aria-current] .steplink{font-weight:600;color:var(--accent)}
@@ -293,7 +295,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       </div>
       <details class="steps" id="steps">
         <summary>Steps as text</summary>
-        <ol id="steplist"></ol>
+        <ol id="steplist" role="list"></ol>
       </details>
       <div class="tools">
         <button class="btn" id="quiz-start" type="button">Quiz me</button>
@@ -942,7 +944,7 @@ let renderer=null;
 if(window.THREE){ try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }catch(e){ renderer=null; } }
 if(!renderer){
   $('caption').textContent='The 3D view could not load here. The build steps below still apply.';
-  view.hidden=true; document.querySelector('.controls').hidden=$('quiz-start').hidden=true;
+  view.hidden=true; document.querySelector('.controls').hidden=$('steps').hidden=$('quiz-start').hidden=true;
   return;
 }
 

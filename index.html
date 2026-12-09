@@ -168,6 +168,17 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .signlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;margin:0 0 10px}
 .signlist .check{color:var(--ink);font-size:15px}
 #h-signs-read{margin:0 0 4px;color:var(--muted)}
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.term:hover,.term[aria-expanded="true"]{text-decoration-style:solid}
+.term:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+#tip{position:absolute;z-index:5;width:max-content;max-width:min(320px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--muted);
+  border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 6px 18px rgba(10,25,35,.16)}
+#tip:empty{display:none}
+#prob-chips{margin:0 0 6px}
+#prob-out h3{margin-top:14px}
+#prob-out h3:first-child{margin-top:0}
+#prob-out .signs{margin-top:0}
+.reads{margin:14px 0 0;max-width:75ch}
 #meter{margin-top:12px}
 #meter-angle{display:block;font:600 44px/1 var(--display);font-variant-numeric:tabular-nums;margin:10px 0 6px}
 .tilt{display:block;width:100%;max-width:420px;height:auto}
@@ -222,6 +233,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 .dlg-body p{margin:0 0 10px;max-width:68ch}
 #fieldcard,#pitsheet{display:none}
 @media print{
+  #tip{display:none}
   @page{margin:10mm}
   .wrap,dialog{display:none!important}
   body{background:#fff;color:#000;font-size:8pt;line-height:1.3}
@@ -337,7 +349,15 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 
   <section class="notes" id="notes"></section>
 
-  <section class="card" id="pit" aria-labelledby="pit-title">
+  <section class="card" id="problems" aria-labelledby="problems-title">
+    <h2 id="problems-title">From the forecast to the pit</h2>
+    <p class="sub">An avalanche forecast names the day's avalanche problems and says where they are, how likely they are to release and how big. Pick the one in your forecast to see how it tends to look in a profile and which tests have something to say about it.</p>
+    <div class="variants" id="prob-chips" role="group" aria-labelledby="problems-title"></div>
+    <div class="pout" id="prob-out"></div>
+    <p class="reads">Read the real thing before you go: forecasts for the <a href="https://avalanche.org/" rel="noopener">United States</a>, <a href="https://avalanche.ca/" rel="noopener">Canada</a> and <a href="https://www.avalanches.org/" rel="noopener">Europe</a>, and the <a href="https://avalanche.org/avalanche-accidents/" rel="noopener">U.S. accident reports</a>.</p>
+  </section>
+
+  <section class="card" id="record" aria-labelledby="pit-title">
     <h2 id="pit-title">Your pit</h2>
     <p class="sub">Record a real pit here and in the cards below: where it was, what you saw on the way, the test results, the layers and the temperatures. It is kept in this browser, and you can print it.</p>
     <form id="hform">
@@ -498,6 +518,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   </footer>
 </div>
 
+<div id="tip" role="status"></div>
 <div id="fieldcard"></div>
 <div id="pitsheet"></div>
 
@@ -566,7 +587,7 @@ const grainName=g=>(GRAINS.find(x=>x[0]===g)||['',''])[1];
 function profileSVG(layers,found=[]){
   const AX=132, STEP=21, TOP=22, D=layers[layers.length-1].b, K=216/D, y=d=>TOP+d*K, depth=d=>units==='in'?inch(d):d;
   let low=0;
-  const bars=layers.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP, cls=PERSISTENT.includes(l.g)?' class="w"':'', ty=Math.max(y((l.a+l.b)/2)+4,low+13);
+  const bars=layers.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP, cls=l.weak||PERSISTENT.includes(l.g)?' class="w"':'', ty=Math.max(y((l.a+l.b)/2)+4,low+13);
     low=ty;
     return '<rect'+cls+' x="'+(AX-w)+'" y="'+y(l.a)+'" width="'+w+'" height="'+(l.b-l.a)*K+'"/>'+
       '<text'+cls+' x="'+(AX+34)+'" y="'+ty+'">'+(l.name||grainName(l.g))+'</text>';}).join('');
@@ -800,9 +821,112 @@ tabs.addEventListener('keydown',e=>{
   if(cur<0||to<0) return;
   e.preventDefault(); load(to); tabs.children[to].focus();
 });
-function renderNotes(id){
-  $('notes').innerHTML=U(NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+(typeof c[1]==='function'?c[1]():c[1])+'</div>').join(''));
+// longest first, so "persistent weak layer" is taken before "weak layer"
+const TERMS=[...document.querySelectorAll('.gloss div')].map(d=>{
+  const name=d.firstChild.textContent;
+  return {name,say:d.lastChild.textContent,re:new RegExp('\\b'+name.replace(/s$/,'').replace(/ /g,'[ -]')+'(?:s|d|ed|ing)?\\b','i')};
+}).sort((a,b)=>b.name.length-a.name.length);
+// the first mention of each glossary term in a block of text becomes a button that shows what it means
+function linkTerms(box){
+  TERMS.forEach((term,k)=>{
+    const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+    while(walk.nextNode()){
+      const node=walk.currentNode, m=!node.parentElement.closest('h2,h3,a,code,svg,button')&&term.re.exec(node.data);
+      if(!m) continue;
+      const rest=node.splitText(m.index), b=document.createElement('button');
+      rest.data=rest.data.slice(m[0].length);
+      b.type='button'; b.className='term'; b.textContent=m[0]; b.dataset.term=k; b.setAttribute('aria-expanded','false');
+      rest.before(b);
+      return;
+    }
+  });
 }
+const tip=$('tip');
+let tipFor=null;
+function closeTip(){ if(tipFor){ tipFor.setAttribute('aria-expanded','false'); tipFor=null; tip.textContent=''; } }
+function openTip(b){
+  const term=TERMS[b.dataset.term], name=document.createElement('strong');
+  closeTip(); tipFor=b; b.setAttribute('aria-expanded','true');
+  name.textContent=term.name+'. '; tip.append(name,term.say);
+  const r=b.getBoundingClientRect(), page=document.documentElement;
+  tip.style.left=Math.max(8,Math.min(r.left,page.clientWidth-tip.offsetWidth-8))+window.scrollX+'px';
+  tip.style.top=r.bottom+window.scrollY+6+'px';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.term');
+  if(b&&b!==tipFor) openTip(b); else if(!e.target.closest('#tip')) closeTip();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeTip(); });
+window.addEventListener('resize',closeTip);
+function renderNotes(id){
+  closeTip();
+  $('notes').innerHTML=U(NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+(typeof c[1]==='function'?c[1]():c[1])+'</div>').join(''));
+  [...$('notes').children].forEach(linkTerms);
+}
+
+/* ---------- avalanche problems: what a forecast names, and what a pit can say about each ---------- */
+// After Statham and others (2018), table 4, and the avalanche.org encyclopedia. Each profile is an example of the pattern.
+const PROBLEMS=[
+ {id:'storm',name:'Storm slab',
+  layers:[{a:0,b:30,h:'4F',g:'DF',name:'storm slab'},{a:30,b:33,h:'F',g:'PP',name:'weak new snow',weak:1},{a:33,b:80,h:'1F',g:'RG',name:'old snow'},{a:80,b:120,h:'P',g:'RG',name:'old snow'}],
+  what:'A slab of new snow that has not bonded yet, either to a softer layer inside the storm snow or to the old surface under it. It is most reactive while it is snowing hard, and it usually settles within hours to a few days.',
+  pit:'Look inside the new snow and at the line where it meets the old surface. The slab is soft, fist to one finger, and the weak layer is new or broken-down snow.',
+  tests:[['shovel-tilt','Shovel tilt','made for soft snow in the top 40 cm, where layers inside a storm hide.'],
+    ['quick-hand','Hand pit and hand shear','reach the top 45 cm and take seconds, so repeat them as the snow piles up.'],
+    ['ct-sp','Compression test','shows how easily a fracture starts near the surface, but it can crush very soft snow before a layer shows.']],
+  limit:'Storm snow changes by the hour, so a result from the morning is old by the afternoon. The extended column test has trouble with very soft storm snow. Shooting cracks on small, steep test slopes are a faster signal than a pit, and the usual advice is to stay out of avalanche terrain during intense snowfall and for a day or more after it.'},
+ {id:'wind',name:'Wind slab',
+  layers:[{a:0,b:35,h:'P',g:'RG',name:'wind slab'},{a:35,b:42,h:'F',g:'DF',name:'soft snow below',weak:1},{a:42,b:110,h:'1F',g:'RG',name:'old snow'}],
+  what:'Snow the wind has stripped off one side of a ridge or rib and packed into a drift on the other: below ridgelines, in cross-loaded gullies, behind rollovers. It usually settles within several days, slower in the cold.',
+  pit:'A stiff layer, four fingers to knife, sitting on softer snow in the upper snowpack. Drifts tend to look smooth and rounded, and can sound hollow.',
+  tests:[['quick-pole','Pole probe and hand pit','feel for firm snow over soft as you come up to a loaded slope.'],
+    ['ct-sp','Compression test','shows whether a fracture starts under the drift, and how cleanly.'],
+    ['ect-p','Extended column','shows whether that fracture crosses the column.']],
+  limit:'Wind slabs sit in particular places and can be thin lenses, so a pit beside the drift says nothing about the drift. Blowing snow, and cracking or collapsing in drifted snow, are the clearer warnings.'},
+ {id:'persistent',name:'Persistent slab',
+  layers:[{a:0,b:20,h:'F',g:'PP',name:'new snow'},{a:20,b:60,h:'1F',g:'RG',name:'slab'},{a:60,b:62,h:'F',g:'SH',name:'surface hoar'},{a:62,b:130,h:'P',g:'RG',name:'old snow'}],
+  what:'A slab on a weak layer that formed at the surface, was buried, and gains strength slowly: surface hoar, facets, or facets on a crust. It can stay reactive for weeks or months, be triggered from a distance, and break across terrain that would stop a storm slab or a wind slab.',
+  pit:'The weak layer is in the middle or upper snowpack and is often a thin line that is easy to miss. The slab above it is four fingers to pencil. This is the problem the five warning signs in a profile were made for.',
+  tests:[['ect-p','Extended column','shows whether a fracture both starts and crosses the column. ECTP on this layer is an unstable result. It struggles once the layer is deeper than about 120 cm.'],
+    ['pst-end','Propagation saw','shows whether a fracture keeps running once it has started, and works on layers too deep for tapping.'],
+    ['ct-sp','Compression test','finds the layer. A sudden, clean break matters more than the tap count.']],
+  limit:'The layer changes over short distances, so the feedback is irregular. One stable result, or tracks on the slope, does not show that the slope is fine. Forecasters ask for a wide margin with this problem: conservative terrain, whatever one pit says.'},
+ {id:'deep',name:'Deep persistent slab',
+  layers:[{a:0,b:40,h:'1F',g:'RG',name:'upper snowpack'},{a:40,b:150,h:'P',g:'RG',name:'thick hard slab'},{a:150,b:170,h:'4F',g:'DH',name:'depth hoar'}],
+  what:'A thick, hard slab on a weak layer from early in the season, low in the snowpack or at the ground: depth hoar, or facets around a buried crust. It is hard to trigger and very large when it goes, and it can switch on and off all season.',
+  pit:'Look near the ground. The slab above is one finger to knife and thick.',
+  tests:[['dt-sc','Deep tap','made for layers too deep for a compression test. It shows how the layer fractures, not how easily a skier could trigger it.'],
+    ['pst-end','Propagation saw','reaches deep layers that tapping cannot load.'],
+    ['quick-pole','Pole probe','can feel thick depth hoar under a slab, and shows where the snowpack is shallow. Shallow spots are where these slabs are most often triggered.']],
+  limit:'Direct feedback is rare. Stable results and tracks on the slope are not evidence here, and these slabs are triggered from shallow spots and from a distance. The reliable answer is to stay off, and out from under, the terrain where the forecast puts the problem.'},
+ {id:'wet',name:'Wet slab',
+  layers:[{a:0,b:20,h:'4F',g:'MF',name:'wet surface snow'},{a:20,b:70,h:'1F',g:'MF',name:'wet slab'},{a:70,b:76,h:'F',g:'FC',name:'wet facets'},{a:76,b:110,h:'P',g:'MF',name:'old snow'}],
+  what:'A slab that releases when rain or meltwater weakens it, or weakens a layer under it. It peaks during rain and long warm spells, and the timing differs from one slope to the next.',
+  pit:'Wet grains, four fingers to pencil, at any depth. The weak layer is often old facets or depth hoar that water has now reached. Wet snow sits at 0 °C, so a temperature profile shows how far down the melt has got.',
+  tests:[['hand','Hand hardness','shows which layers are wet and soft, and whether there is a weak layer under them.']],
+  limit:'No test on this page was built around wet snow, and none of them says when a wet slab will release. Wet slabs can break widely and without clear warning. What counts is whether the snow froze hard overnight and how fast it is warming, so go early, or stay on colder slopes and off steep terrain during a big warm-up.'},
+ {id:'other',name:'Loose snow, cornices, glide',layers:null,
+  what:'Loose dry and loose wet avalanches start at a point in snow that has not formed a slab. Cornices break off ridgelines. A glide avalanche is the whole snowpack sliding on the ground.',
+  pit:'None of these has a buried weak layer under a slab, and that is the one thing every test on this page looks for.',
+  tests:[],
+  limit:'Anything at all. A pit has nothing to say about these problems, and glide avalanches are close to unpredictable. Go by the forecast and by what you can see above you.'}
+];
+let problem=PROBLEMS[0];
+function renderProblem(){
+  const p=problem, tests=p.tests.map(t=>'<li><strong><a href="#'+t[0]+'">'+t[1]+'</a></strong> '+t[2]+'</li>').join('');
+  [...$('prob-chips').children].forEach((b,i)=>b.setAttribute('aria-pressed',PROBLEMS[i]===p?'true':'false'));
+  $('prob-out').innerHTML=U((p.layers?'<div>'+profileSVG(p.layers)+'<p class="sub">An example of the pattern. Real profiles vary.</p></div>':'')+
+    '<div><h3>What it is</h3><p>'+p.what+'</p><h3>In the pit</h3><p>'+p.pit+'</p>'+
+    (tests?'<h3>Tests that have something to say</h3><ul class="signs">'+tests+'</ul>':'')+
+    '<h3>What a pit cannot settle</h3><p>'+p.limit+'</p></div>');
+  linkTerms($('prob-out'));
+}
+PROBLEMS.forEach(p=>{
+  const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=p.name;
+  b.addEventListener('click',()=>{ problem=p; closeTip(); renderProblem(); });
+  $('prob-chips').appendChild(b);
+});
+renderProblem();
 // what Ctrl+P and the print button give: the build steps and codes for every test on one sheet
 function renderCard(){
   const part=id=>NOTES[id].filter(c=>c[0]!=='What it tells you').map(c=>'<h3>'+c[0]+'</h3>'+c[1]).join('');
@@ -1309,7 +1433,7 @@ function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); updateProfile(); refresh();
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); renderProblem(); updateProfile(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));
@@ -2036,7 +2160,10 @@ window.addEventListener('hashchange',()=>{
   if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back=quiz.on?'#quiz':'#'+here; disclaimer.showModal(); } return; }
   if(location.hash==='#quiz'){ if(!quiz.on) startQuiz(); return; }
   const h=fromHash();
-  if(h&&location.hash.slice(1)!==here) load(h.i,h.v,true);
+  if(!h) return;
+  if(location.hash.slice(1)!==here) load(h.i,h.v,true);
+  // a link further down the page opened this scene, so bring it into view
+  if($('stage').getBoundingClientRect().bottom<80){ $('stage').scrollIntoView({behavior:reduced?'auto':'smooth'}); view.focus({preventScroll:true}); }
 });
 
 function resize(){

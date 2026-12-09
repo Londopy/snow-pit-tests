@@ -253,7 +253,12 @@ def test_opening_asks_when_the_profile_has_rows_that_are_not_finished(page):
 def test_a_second_file_picked_while_asking_replaces_the_question(page):
     page.fill("#h-place", "Mine")
     open_file(page, londopy())
+    # a slow disk: the question must go away while the second file is still being read
+    page.evaluate("""() => { const read = Blob.prototype.arrayBuffer;
+        Blob.prototype.arrayBuffer = function () { return new Promise(r => setTimeout(r, 400)).then(() => read.call(this)); }; }""")
     page.set_input_files("#file-pick", {"name": "b.londopy", "mimeType": "application/octet-stream", "buffer": b"not a zip"})
+    assert page.text_content("#file-msg") == "Reading b.londopy."
+    assert page.is_hidden("#file-confirm")
     page.wait_for_function("document.getElementById('file-msg').textContent.includes('not a .londopy file')")
     assert page.is_hidden("#file-confirm")
     assert page.input_value("#h-place") == "Mine"

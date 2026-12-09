@@ -203,15 +203,23 @@ def test_the_whole_pit_survives_a_reload(page):
     assert page.input_value("#t-t-0") == "-9"
 
 
-def test_a_tab_opened_earlier_does_not_wipe_the_profile(load):
+def test_an_open_tab_picks_up_the_pit_from_another_tab(load):
     old = load()
     new = load()
     new.click("#p-example")
     new.fill("#h-place", "North bowl")
-    new.close()
-    old.click("#b-add")
+    new.fill("#t-t-0", "-4")
     assert old.input_value("#p-b-4") == "120"
     assert old.input_value("#h-place") == "North bowl"
-    third = load()
-    assert third.input_value("#p-b-4") == "120"
-    assert third.locator("#log-list li").count() == 1
+    assert old.input_value("#t-t-0") == "-4"
+
+
+def test_a_tab_that_missed_the_updates_does_not_wipe_the_profile(load):
+    old = load()
+    # stands in for a frozen background tab: a page never gets a storage event for its own write,
+    # so this tab still holds an empty profile while storage has a full one
+    old.evaluate("localStorage.setItem('snow-pit-tests.profile', JSON.stringify([{b: '40', h: 'P', g: 'RG', s: ''}]))")
+    old.click("#b-add")
+    fresh = load()
+    assert fresh.input_value("#p-b-0") == "40"
+    assert fresh.locator("#log-list li").count() == 1

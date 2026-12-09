@@ -33,7 +33,7 @@ rotate it, and zoom with the buttons in its corner or a pinch.
 
 | Key | What it does |
 |---|---|
-| Space | Play or pause |
+| Space | Play or pause (on a focused button such as Next, it presses that button) |
 | Left / Right | Previous or next step |
 | Arrow keys, with the 3D view focused | Rotate |
 | `+` / `-`, with the 3D view focused | Zoom |

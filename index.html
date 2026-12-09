@@ -321,8 +321,9 @@ const STEPS=[
 const tabs=$('tabs');
 STEPS.forEach((s,i)=>{const b=document.createElement('button');b.className='tab';b.type='button';b.id='tab-'+s.id;
   b.setAttribute('role','tab');b.setAttribute('aria-controls','stage');b.textContent=s.name;
-  b.addEventListener('click',()=>load(i));tabs.appendChild(b);});
+  b.addEventListener('click',()=>{ if(b.getAttribute('aria-selected')!=='true') load(i); });tabs.appendChild(b);});
 tabs.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey) return;
   const n=STEPS.length, cur=[...tabs.children].indexOf(document.activeElement);
   const to=e.key==='ArrowRight'?(cur+1)%n:e.key==='ArrowLeft'?(cur+n-1)%n:e.key==='Home'?0:e.key==='End'?n-1:-1;
   if(cur<0||to<0) return;
@@ -335,7 +336,7 @@ function markTabs(i){
 }
 
 // #ect-n opens the extended column test on its ECTN outcome; #disclaimer opens the panel
-let here='';
+let here='', back='';
 function fromHash(){
   const parts=location.hash.slice(1).toLowerCase().split('-'), i=STEPS.findIndex(s=>s.id===parts[0]);
   if(i<0) return null;
@@ -343,24 +344,26 @@ function fromHash(){
   return {i,v:vr&&vr[0]};
 }
 const disclaimer=$('disclaimer');
-$('disclaimer-link').addEventListener('click',e=>{e.preventDefault(); history.replaceState(null,'','#disclaimer'); disclaimer.showModal();});
+$('disclaimer-link').addEventListener('click',e=>{e.preventDefault(); back=location.hash; history.replaceState(null,'','#disclaimer'); disclaimer.showModal();});
 $('disclaimer-close').addEventListener('click',()=>disclaimer.close());
 disclaimer.addEventListener('click',e=>{ if(e.target===disclaimer) disclaimer.close(); });
-disclaimer.addEventListener('close',()=>history.replaceState(null,'',here?'#'+here:location.pathname+location.search));
+disclaimer.addEventListener('close',()=>history.replaceState(null,'',back||location.pathname+location.search));
 
 let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
 const first=fromHash()||{i:3};
 load(first.i);
 if(location.hash==='#disclaimer') disclaimer.showModal();
-if(!window.THREE){
+const view=$('view'), canvas=$('c');
+let renderer=null;
+// three.js throws when the browser has no WebGL
+if(window.THREE){ try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }catch(e){ renderer=null; } }
+if(!renderer){
   $('caption').textContent='The 3D view could not load here. The build steps below still apply.';
-  $('view').hidden=true; document.querySelector('.controls').hidden=true;
+  view.hidden=true; document.querySelector('.controls').hidden=true;
   return;
 }
 
 /* ---------- three setup ---------- */
-const view=$('view'), canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
@@ -552,7 +555,7 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
   arm.g.position.set(shoulder[0],shoulder[1],shoulder[2]); arm.g.rotation.y=Math.atan2(shoulder[0]-wrist[0],shoulder[2]-wrist[2]); g.add(arm.g);
   const T0=7.9, P=.3, tapT=k=>T0+(k-.5)*P;
   const tf=pv?4.9+.8*2.1:o.at?tapT(o.at):1e9, sudden=pv||o.at===o.f;
-  const tEnd=pv?tf:tapT(o.f), dur=pv?9.5:tEnd+(sudden?3:2), tBadge=sudden?tf+.2:tEnd+.3;
+  const tEnd=pv?tf:tapT(o.f), dur=pv?9.5:tEnd+(sudden?3:2), tBadge=sudden?tf+(o.run||.12)+.1:tEnd+.3;
   const phases=[[0,ect?'Mark a column 90 cm across the slope and 30 cm upslope.':'Mark a column 30 cm by 30 cm.'],
     [1,'Cut the sides with the saw, straight back from the wall.'],[4.2,'Stand a probe at each back corner.'],
     [4.9,'Saw the knotted cord down behind the column to cut the back.']];
@@ -586,7 +589,7 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
       wl.scale.y=1-drop/(WL1-WL0); wl.position.y=WL0*drop/(WL1-WL0);
       slab.scale.y=1-sq; slab.position.set(0,yF*sq-sink,s*(o.slide||0));
       shovel.visible=!pv&&t>7; shovel.position.set(bx,top+.008+(1-ease(seg(t,7,7.7)))*.5,-d/2+s*(o.slide||0));
-      arm.g.visible=!pv&&t>7.3; arm.g.position.y=shoulder[1]+top-H; arm.pose(ts.joint,ts.y);
+      arm.g.visible=!pv&&t>7.4; arm.g.position.y=shoulder[1]+top-H; arm.pose(ts.joint,ts.y);
     },
     labels:[
       {p:[0,H+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
@@ -664,14 +667,15 @@ function clearRoot(){
   while(root.children.length) root.remove(root.children[0]);
   labelsBox.textContent=''; labelEls=[];
 }
-function renderVariants(step){
+function renderVariants(step,keep){
+  if(keep){ variantsBox.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',step.variants[j][0]===variant?'true':'false')); return; }
   variantsBox.textContent='';
   if(!step.variants){variantsBox.hidden=true;return;}
   variantsBox.hidden=false;
   const s=document.createElement('small'); s.textContent='Result:'; variantsBox.appendChild(s);
   step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
     b.setAttribute('aria-pressed',vr[0]===variant?'true':'false');
-    b.addEventListener('click',()=>load(stepIndex,vr[0])); variantsBox.appendChild(b);});
+    b.addEventListener('click',()=>{ if(vr[0]!==variant) load(stepIndex,vr[0]); }); variantsBox.appendChild(b);});
 }
 function renderTicks(){
   ticks.textContent='';
@@ -691,12 +695,12 @@ load=function(i,v,quiet){
   inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=l.text; e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
   if(!sameStep) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;
-  markTabs(i); renderNotes(step.id); renderVariants(step); renderTicks();
+  markTabs(i); renderNotes(step.id); renderVariants(step,sameStep); renderTicks();
   here=step.id+(variant?'-'+variant.toLowerCase():'');
   if(!quiet) history.replaceState(null,'','#'+here);
 };
 window.addEventListener('hashchange',()=>{
-  if(location.hash==='#disclaimer'){ if(!disclaimer.open) disclaimer.showModal(); return; }
+  if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back='#'+here; disclaimer.showModal(); } return; }
   const h=fromHash();
   if(h&&location.hash.slice(1)!==here) load(h.i,h.v,true);
 });
@@ -719,7 +723,7 @@ function zoomBy(f,snap){
 }
 const pts=new Map(); let pinch=0;
 view.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button')) return;
+  if(e.button||e.target.closest('button')) return;
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); view.style.cursor='grabbing'; hint.hidden=true;
 });
 window.addEventListener('pointermove',e=>{
@@ -735,14 +739,20 @@ window.addEventListener('pointermove',e=>{
 const endPoint=e=>{pts.delete(e.pointerId); pinch=0; if(!pts.size) view.style.cursor='grab';};
 window.addEventListener('pointerup',endPoint); window.addEventListener('pointercancel',endPoint);
 // plain wheel stays page scroll; a trackpad pinch arrives as ctrl+wheel
-view.addEventListener('wheel',e=>{ if(!e.ctrlKey) return; e.preventDefault(); zoomBy(Math.exp(e.deltaY*.01),true); },{passive:false});
+view.addEventListener('wheel',e=>{
+  if(!e.ctrlKey) return;
+  e.preventDefault();
+  // a mouse wheel notch is about 100 px in Chrome and 3 lines in Firefox; a pinch sends small values
+  zoomBy(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1),-30,30)*.01),true);
+},{passive:false});
 view.addEventListener('keydown',e=>{
-  if(e.target!==view) return;
+  if(e.target!==view||e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key;
   if(k==='ArrowLeft') rotate(.12,0); else if(k==='ArrowRight') rotate(-.12,0);
   else if(k==='ArrowUp') rotate(0,.08); else if(k==='ArrowDown') rotate(0,-.08);
   else if(k==='+'||k==='=') zoomBy(.85); else if(k==='-') zoomBy(1/.85);
   else if(k==='0') setView();
+  else if(k===' '&&!e.shiftKey) togglePlay();
   else return;
   e.preventDefault(); hint.hidden=true;
 });
@@ -773,8 +783,13 @@ speedBtn.addEventListener('click',()=>{
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||disclaimer.open) return;
   const el=e.target, tag=el.tagName;
-  if(tag==='INPUT'||el.closest('#tabs')||el.closest('#view')) return;
-  if(e.key===' '&&tag!=='BUTTON'&&tag!=='A'){e.preventDefault(); togglePlay();}
+  if(tag==='INPUT'||el.closest('#view')) return;
+  // the current tab and the chosen result have nothing left to do, so Space on them is still play and pause
+  if(e.key===' '){
+    if(e.shiftKey||tag==='A'||(tag==='BUTTON'&&!el.matches('[aria-selected=true],[aria-pressed=true]'))) return;
+    e.preventDefault(); togglePlay();
+  }
+  else if(el.closest('#tabs')) return;
   else if(e.key==='ArrowLeft') prevStep();
   else if(e.key==='ArrowRight') nextStep();
 });

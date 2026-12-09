@@ -42,8 +42,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
   display:flex;flex-direction:column;gap:16px}
 h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
 .lead{margin:0;color:var(--muted);max-width:62ch}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:700px){.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}}
 .tab,.chip,.btn{font:500 13px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--ink);
   border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;transition:border-color .15s}
 .tab:hover,.chip:hover,.btn:hover{border-color:var(--accent)}
@@ -102,12 +103,6 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .chip:disabled{cursor:default}
 .chip:disabled:not([aria-pressed="true"]):not(.wrong){opacity:.72}
 .chip.wrong{border-color:var(--weak);color:var(--warn-ink);text-decoration:line-through}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 26px;margin-bottom:14px}
-.quick h3{font:600 14px var(--body);margin:0 0 6px}
-.card .quick ol{margin-bottom:10px}
-.quick p,.card .quick-miss{margin:0;color:var(--muted)}
-.quick-miss{max-width:75ch}
-.quick-miss strong{color:var(--ink)}
 .gloss{display:block;columns:2 300px;column-gap:28px}
 .gloss div{break-inside:avoid;margin-bottom:10px}
 .gloss dt{font:600 14px var(--body);white-space:normal}
@@ -263,43 +258,6 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     <p class="sub" id="b-read" aria-live="polite"></p>
   </section>
 
-  <section class="card" id="quick" aria-labelledby="quick-title">
-    <h2 id="quick-title">Quick checks without a pit</h2>
-    <div id="quick-body">
-      <p class="sub">Hand hardness needs a pit wall. Pushing down from the surface packs the snow under your hand, and you only feel the hardest layer. These checks take seconds, so you can repeat them all day and see how the snow changes across the terrain.</p>
-      <div class="quick">
-        <div>
-          <h3>Pole probe</h3>
-          <ol>
-            <li>Turn a ski pole over and push it down handle first, slowly and with steady pressure.</li>
-            <li>Feel for changes: firm snow over soft, a crust that stops the pole, or a sudden drop into loose snow near the ground.</li>
-            <li>Note roughly how deep each change is, then repeat on other aspects and elevations.</li>
-          </ol>
-          <p>At best it shows a thick weak layer, such as depth hoar under a slab. It cannot feel a thin one, such as buried surface hoar.</p>
-        </div>
-        <div>
-          <h3>Hand pit</h3>
-          <ol>
-            <li>Scoop a hole about forearm-deep with your hand and leave one clean, vertical wall.</li>
-            <li>Push a fist, then four fingers, then one finger gently into each layer of that wall. That is a rough hand hardness check of the top 30–50 cm.</li>
-            <li>Look for the layer you found in your last real pit: is it still there, how deep is it, and how stiff is the slab on top.</li>
-          </ol>
-          <p>It is for tracking layers you have already tested properly, not for finding out what is in the snowpack.</p>
-        </div>
-        <div>
-          <h3>Hand shear</h3>
-          <ol>
-            <li>In a hand pit, cut around a small column with your hand, to below the layer you are tracking.</li>
-            <li>Pull the top of it gently toward you.</li>
-            <li>Notice how easily it comes off and whether the break is clean.</li>
-          </ol>
-          <p>It only reaches layers within about 45 cm of the surface, and how hard you pulled is a judgement. Compare one pull with the next, not with a number.</p>
-        </div>
-      </div>
-      <p class="quick-miss"><strong>What these miss.</strong> Anything deeper than your arm, thin weak layers under a pole, and whether a fracture would spread. A probe that feels the same everywhere is not a sign the slope is fine. Use these to notice change and to choose where a real pit is worth digging.</p>
-    </div>
-  </section>
-
   <section class="card" id="glossary" aria-labelledby="glossary-title">
     <h2 id="glossary-title">Glossary</h2>
     <dl class="gloss">
@@ -428,6 +386,12 @@ pit:[
   '<li>Probe first so you miss rocks, bushes and old tracks.</li>'+
   '<li>Dig about 1.5 m wide, down about 1.5 m or to the ground. Throw the snow downhill.</li>'+
   '<li>Square off the uphill wall so it is vertical and smooth, in the shade if you can.</li></ol>'],
+ ['Where to dig',
+  '<ul><li><strong>Safe.</strong> A small slope with nothing steep above it and no terrain trap below, even if the snow you are standing on slid.</li>'+
+  '<li><strong>Like the slope you care about.</strong> The same aspect, a similar elevation and angle, and the same exposure to wind.</li>'+
+  '<li><strong>Undisturbed.</strong> Away from tracks, tree wells, rocks, and snow that has dropped off trees or cornices.</li>'+
+  '<li><strong>Typical, or a little thin.</strong> Probe around first. Weak layers are easiest to trigger where the snow over them is thin.</li></ul>'+
+  '<p style="margin-top:10px">One pit describes one spot. Check again when the aspect, the elevation or the wind exposure changes.</p>'],
  ['In thin early-season snow',
   '<p>Dig to the ground. Loose, sugary grains at the bottom are depth hoar. They form in shallow snow during cold, clear spells, and later storms land on top of them, so they are worth noticing now.</p>'+
   '<p>If there is no stiffer slab sitting on a weaker layer, the column tests will mostly give no result. Building them is still good practice.</p>']
@@ -531,6 +495,48 @@ pst:[
   '<p>How readily a fracture keeps running once it has started. Propagation is considered likely when the fracture runs to the <strong>end</strong> after cutting <strong>less than half</strong> the column. It is useful for deeper persistent weak layers that tapping tests cannot reach.</p>']
 ]};
 
+NOTES.shovel=[
+ ['Shovel shear',
+  '<ol><li>Isolate a column 30 cm across and 30 cm upslope. Cut the back only to just below the layer you are testing.</li>'+
+  '<li>Slide the shovel blade down the back cut.</li>'+
+  '<li>Pull the handle straight toward you, a little harder each time. Do not lever it.</li>'+
+  '<li>When a block shears off, look at the surface it left: smooth and clean, or rough.</li></ol>'],
+ ['Shovel tilt',
+  '<ol><li>Lay the shovel on the snow and mark around the blade.</li>'+
+  '<li>Push the blade into the pit wall 40 cm down, as if scooping out a column.</li>'+
+  '<li>Saw around the outline, down to the blade.</li>'+
+  '<li>Lift the column out on the blade, brace the handle under your arm and tilt it a little.</li>'+
+  '<li>Tap the underside of the blade with easy, then moderate, then hard taps, and watch for a layer sliding off.</li></ol>'],
+ ['Record it',
+  '<p>Neither test has taps to count. Write the effort by feel, and the depth of the layer that failed.</p>'+
+  '<dl><dt>Shear</dt><dd>Very easy, easy, moderate or hard pull, or no shear</dd>'+
+  '<dt>Tilt</dt><dd>Easy, moderate or hard taps, or nothing slid</dd></dl>'],
+ ['What they tell you',
+  '<p>The shovel shear is mostly a way to find where the layers are. How hard you pulled is a judgement, so it says little about how strong a layer is.</p>'+
+  '<p>The shovel tilt is for soft snow in the top 40 cm. A compression test crushes that snow, so layers inside a fresh storm can go unnoticed.</p>']
+];
+NOTES.quick=[
+ ['Pole probe',
+  '<ol><li>Turn a ski pole over and push it down handle first, slowly and with steady pressure.</li>'+
+  '<li>Feel for changes: firm snow over soft, a crust that stops the pole, or a sudden drop into loose snow near the ground.</li>'+
+  '<li>Note roughly how deep each change is, then repeat on other aspects and elevations.</li></ol>'+
+  '<p style="margin-top:10px">At best it shows a thick weak layer, such as depth hoar under a slab. It cannot feel a thin one, such as buried surface hoar.</p>'],
+ ['Hand pit',
+  '<ol><li>Scoop a hole about forearm-deep with your hand and leave one clean, vertical wall.</li>'+
+  '<li>Push a fist, then four fingers, then one finger gently into each layer of that wall. That is a rough hand hardness check of the top 30–50 cm.</li>'+
+  '<li>Look for the layer you found in your last real pit: is it still there, how deep is it, and how stiff is the slab on top.</li></ol>'+
+  '<p style="margin-top:10px">It is for tracking layers you have already tested properly, not for finding out what is in the snowpack.</p>'],
+ ['Hand shear',
+  '<ol><li>In a hand pit, cut around a small column with your hand, to below the layer you are tracking.</li>'+
+  '<li>Pull the top of it gently toward you.</li>'+
+  '<li>Notice how easily it comes off and whether the break is clean.</li></ol>'+
+  '<p style="margin-top:10px">It only reaches layers within about 45 cm of the surface, and how hard you pulled is a judgement. Compare one pull with the next, not with a number.</p>'],
+ ['What these miss',
+  '<p>Hand hardness needs a pit wall. Pushing down from the surface packs the snow under your hand, and you only feel the hardest layer.</p>'+
+  '<p>These checks miss anything deeper than your arm, thin weak layers under a pole, and whether a fracture would spread. A probe that feels the same everywhere is not a sign the slope is fine.</p>'+
+  '<p>They take seconds, so repeat them all day. Use them to notice change and to choose where a real pit is worth digging.</p>']
+];
+const RB_TILT=.5;
 const STEPS=[
   {id:'pit', name:'Dig the pit', cam:{az:.5,el:.5,r:5.4,tg:[0,.5,-.2]}},
   {id:'hand',name:'Hand hardness', cam:{az:.3,el:.22,r:3.9,tg:[0,.62,0]}},
@@ -541,10 +547,15 @@ const STEPS=[
     variants:[['SC','Collapses (DTM17 SC)'],['RP','Breaks, stays put (DTH26 RP)'],['N','No fracture (DTN)']]},
   {id:'ect', name:'Extended column', cam:{az:.45,el:.42,r:4.2,tg:[0,.78,-.1]},
     variants:[['P','Propagates (ECTP)'],['N','No propagation (ECTN)'],['X','No fracture (ECTX)'],['PV','During isolation (ECTPV)']]},
-  {id:'rb',  name:'Rutschblock', cam:{az:.7,el:.45,r:6.9,tg:[0,1,-.75]},
+  {id:'rb',  name:'Rutschblock', tilt:RB_TILT, cam:{az:.7,el:.4,r:7.7,tg:[0,1.35,-.75]},
     variants:[['2','Slides when stepped on (RB2)'],['4','Slides on a jump (RB4)'],['6','Edge breaks late (RB6)'],['7','Nothing slides (RB7)']]},
   {id:'pst', name:'Propagation saw', cam:{az:.95,el:.4,r:4.4,tg:[.1,.72,-.45]},
-    variants:[['END','Runs to end'],['ARR','Arrests'],['SF','Slab fracture']]}
+    variants:[['END','Runs to end'],['ARR','Arrests'],['SF','Slab fracture']]},
+  {id:'shovel',name:'Shovel tests', pick:'Test:', noquiz:true, cam:{az:.5,el:.42,r:3.9,tg:[0,.85,.1]},
+    variants:[['SHEAR','Shovel shear'],['TILT','Shovel tilt']]},
+  {id:'quick',name:'Quick checks', pick:'Check:', noquiz:true, cam:{az:.8,el:.42,r:4.3,tg:[.15,.7,.25]},
+    cams:{HAND:{az:.4,el:.6,r:2.1,tg:[0,1,.2]}},
+    variants:[['POLE','Pole probe'],['HAND','Hand pit and hand shear']]}
 ];
 
 /* ---------- static UI ---------- */
@@ -645,12 +656,12 @@ $('bform').addEventListener('submit',e=>e.preventDefault());
 $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
 let cur=0, refresh=()=>{};
-const LEAD=$('lead').textContent, QUICK=$('quick-body').innerHTML;
+const LEAD=$('lead').textContent;
 function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); $('quick-body').innerHTML=U(QUICK); renderNotes(STEPS[cur].id); renderCard(); refresh();
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));
@@ -665,6 +676,7 @@ function markTabs(i){
   cur=i;
   [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===i?'true':'false'); b.tabIndex=j===i?0:-1;});
   $('stage').setAttribute('aria-labelledby',tabs.children[i].id);
+  const b=tabs.children[i]; tabs.scrollLeft=b.offsetLeft-(tabs.clientWidth-b.offsetWidth)/2;
 }
 
 // #ect-n opens the extended column test on its ECTN outcome; #disclaimer opens the panel
@@ -707,7 +719,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x8a9bab,.62));
 const sun=new THREE.DirectionalLight(0xffffff,.5); sun.position.set(2.5,4,3); scene.add(sun);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0005; sun.shadow.normalBias=.02;
 Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:12}); sun.shadow.camera.updateProjectionMatrix();
-const root=new THREE.Group(); root.rotation.x=.26; scene.add(root);
+const root=new THREE.Group(); scene.add(root);
 
 const layerMats={};
 const layerMat=c=>layerMats[c]||(layerMats[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -1018,8 +1030,8 @@ function buildRB(g,v){
   const crack=solid(cg,M.crack); crack.position.set(xr,WL1,.006); crack.visible=false; g.add(crack);
   const saw=makeSaw(); g.add(saw);
   const cord=makeCord(6); g.add(cord.line);
-  const skier=makeSkier(); g.add(skier.g);
-  const phases=[[0,'Mark a block 2 m across the slope and 1.5 m upslope.'],[1,'Cut both sides to below the weak layer.'],
+  const skier=makeSkier(); skier.g.rotation.x=-RB_TILT; g.add(skier.g);
+  const phases=[[0,'On a slope of about 30 degrees, mark a block 2 m across and 1.5 m upslope.'],[1,'Cut both sides to below the weak layer.'],
     [3,'Cut the back with a cord, so the block stands free.'],[4.7,'A skier comes down to the block from above.']];
   RB_LOADS.forEach(e=>{ if(e.cap&&e.t0<tf) phases.push([e.t0,e.cap]); });
   if(o.cap) phases.push([tf,o.cap]);
@@ -1053,6 +1065,154 @@ function buildRB(g,v){
     phases,
     hud(t){ let n=0; RB_LOADS.forEach(e=>{ if(t>=e.t0&&e.t0<=tf) n=e.n; }); return n?'Loading step '+n+' of 6':''; },
     badge:t=>t>(fail?tf+1.3:tEnd+.5)?o.badge:null};
+}
+
+function buildShear(g){
+  const xl=-.15, xr=.15, D=.3, yb=WL0-.05;
+  floor(g);
+  g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-D)); g.add(layered(xl,xr,-D,0,0,WL1));
+  const block=layered(xl,xr,-D,0,WL1,H); g.add(block);
+  const sL=slot(g,xl-.006,xl+.006,-D-.006,.004,.35), sR=slot(g,xr-.006,xr+.006,-D-.006,.004,.35), sB=slot(g,xl,xr,-D-.012,-D+.012,yb);
+  const saw=makeSaw(); g.add(saw);
+  const cord=makeCord(6); g.add(cord.line);
+  const sh=makeShovel(); sh.rotation.x=-Math.PI/2; g.add(sh);
+  return {dur:11,
+    update(t){
+      const pL=seg(t,1,2), pR=seg(t,2,3), pB=seg(t,3,4.8); sL(pL); sR(pR); sB(pB);
+      saw.visible=t>1&&t<3;
+      if(saw.visible){const r=t>=2; saw.position.set(r?xr:xl,H-(r?pR:pL)*(H-.35),.03*Math.sin(t*16));}
+      const cy=H-pB*(H-yb);
+      cord.line.visible=t>3&&t<4.9;
+      cord.set([[xl-.15,cy+.32,.5],[xl,cy,.02],[xl,cy,-D],[xr,cy,-D],[xr,cy,.02],[xr+.15,cy+.32,.5]]);
+      // one light tug that holds, then a firmer pull that shears the block
+      const tug=.012*Math.sin(Math.PI*seg(t,6.2,6.9)), s=ease(seg(t,7.2,7.9)), lift=ease(seg(t,8.4,9.4));
+      sh.visible=t>4.9&&t<8.3;
+      sh.position.set(0,lerp(H+.45,H-.13,ease(seg(t,5,5.8))),-D-.012+tug+s*.1);
+      block.position.set(0,lift*.28,s*.1+lift*.4);
+    },
+    labels:[
+      {p:[0,H+.07,.02],text:'30 cm',t1:4.9},
+      {p:[xr+.14,H+.07,-D/2],text:'30 cm upslope',t1:4.9},
+      {p:[xl-.2,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'},
+      {p:[xr+.3,WL1+.12,-D/2],text:'smooth, clean surface',t0:9.4}],
+    phases:[[0,'Mark a column 30 cm across and 30 cm upslope.'],[1,'Cut both sides with the saw.'],
+      [3,'Cut the back with the cord, only to just below the layer you are testing.'],[5,'Slide the shovel blade down the back cut.'],
+      [6.1,'Pull the handle straight toward you, lightly at first. Do not lever it.'],
+      [7.1,'Pull a little harder: the block shears off on the weak layer.'],[8.3,'Lift the block away and look at the surface it left.']],
+    hud:t=>t<6.1||t>8.3?'':t<7.1?'Pull: light':'Pull: moderate',
+    badge:t=>t>9.4?{code:'Moderate shear, down 45',text:'Rated by feel. It shows where the layer is better than how strong it is.'}:null};
+}
+
+function buildTilt(g){
+  const hw=.11, D=.26, y0=H-.4, yN=1.05, TAPS=[5.9,6.3,6.7,7.3,7.7], tf=TAPS[TAPS.length-1];
+  floor(g);
+  g.add(layered(-1.5,-hw,-2,0)); g.add(layered(hw,1.5,-2,0)); g.add(layered(-hw,hw,-2,-D)); g.add(layered(-hw,hw,-D,0,0,y0));
+  const rig=new THREE.Group(), col=new THREE.Group(); g.add(rig); g.add(col);
+  rig.add(makeShovel());
+  const base=layered(-hw,hw,-D/2,D/2,y0,yN), top=layered(-hw,hw,-D/2,D/2,yN,H); col.add(base); col.add(top);
+  base.position.y=top.position.y=.008-y0;
+  const hand=solid(new THREE.SphereGeometry(.045,16,12),M.glove); hand.scale.set(1.1,.5,1.4); rig.add(hand);
+  const sL=slot(g,-hw-.006,-hw+.006,-D-.006,.004,y0), sR=slot(g,hw-.006,hw+.006,-D-.006,.004,y0), sB=slot(g,-hw,hw,-D-.01,-D+.004,y0);
+  const saw=makeSaw(); g.add(saw);
+  const REST=[0,y0,-D/2], PATH=[[0,[0,H+.014,-D/2]],[.9,[0,H+.014,-D/2]],[1.3,[0,H+.25,.5]],[1.7,[0,y0,.5]],[2.3,REST],[4.3,REST],[5.3,[0,y0+.2,.55]]];
+  return {dur:10.5,
+    update(t){
+      let p=PATH[0][1]; for(let i=1;i<PATH.length;i++){ if(t>=PATH[i-1][0]){ const k=ease(seg(t,PATH[i-1][0],PATH[i][0])); p=PATH[i-1][1].map((a,j)=>lerp(a,PATH[i][1][j],k)); } }
+      const hit=TAPS.reduce((m,x)=>t>=x?Math.max(m,.006*Math.exp(-9*(t-x))):m,0), near=Math.min(...TAPS.map(x=>Math.abs(t-x)));
+      rig.position.set(p[0],p[1]+hit,p[2]); rig.rotation.x=.3*ease(seg(t,4.5,5.3));
+      // the column stays where it is until the blade is under it, then rides on the blade
+      if(t>=2.3){col.position.copy(rig.position); col.rotation.copy(rig.rotation);} else {col.position.fromArray(REST); col.rotation.set(0,0,0);}
+      const pL=seg(t,2.5,3.1), pR=seg(t,3.1,3.7), pB=seg(t,3.7,4.2); sL(pL); sR(pR); sB(pB);
+      saw.visible=t>2.5&&t<3.7;
+      if(saw.visible){const r=t>=3.1; saw.position.set(r?hw:-hw,H-(r?pR:pL)*(H-y0),.03*Math.sin(t*16));}
+      hand.visible=t>5.5&&t<tf+.6;
+      hand.position.set(0,-.04-Math.min(t<7?.07:.13,near*.5),-.02);
+      const s=ease(seg(t,tf,tf+.9));
+      top.position.set(0,.008-y0-s*s*.14,s*.36);
+    },
+    labels:[
+      {p:[hw+.22,y0,.02],text:'blade 40 cm down',t0:1.7,t1:4.3},
+      {p:[-hw-.3,yN+.02,.02],text:'new snow sits on this layer',t1:4.3},
+      {p:[-.75,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'}],
+    phases:[[0,'Lay the shovel on the snow and mark around the blade.'],[1,'Push the blade into the pit wall 40 cm down, as if scooping out a column.'],
+      [2.5,'Saw around the outline, down to the blade.'],[4.3,'Lift the column out on the blade and tilt it a little, handle braced under your arm.'],
+      [5.6,'Tap the underside of the blade: easy taps first.'],[7,'Then moderate taps.'],
+      [tf,'The new snow slides off on a layer 15 cm down. A compression test would have crushed it.']],
+    hud:t=>t<5.6||t>tf+.9?'':t<7?'Easy taps':'Moderate taps',
+    badge:t=>t>tf+.9?{code:'Moderate taps, 15 cm down',text:'The new snow slid off the layer under it.'}:null};
+}
+
+function makePole(){ // tip at the origin: pushed in handle first, so the grip is at the bottom and the basket at the top
+  const g=new THREE.Group(), L=1.25;
+  const shaft=solid(new THREE.CylinderGeometry(.008,.008,L,10),M.dark); shaft.position.y=L/2; g.add(shaft);
+  const grip=solid(new THREE.CylinderGeometry(.016,.014,.13,12),M.tool); grip.position.y=.065; g.add(grip);
+  const basket=solid(new THREE.CylinderGeometry(.045,.045,.006,16),M.tool); basket.position.y=L-.06; g.add(basket);
+  const hand=solid(new THREE.SphereGeometry(.045,16,12),M.glove); hand.position.y=L-.2; g.add(hand);
+  return g;
+}
+// The quick checks are done in undisturbed snow. One corner of it is drawn cut away so the layers show.
+function buildPole(g){
+  floor(g); g.add(layered(-1.5,1.5,-2,0)); g.add(layered(-1.5,0,0,1.3));
+  const pole=makePole(); g.add(pole);
+  // time and tip depth: quick through new snow, slow through the slab, a drop at the weak layer, a stop on old hard snow
+  const KEY=[[0,-.3],[1,0],[1.7,.15],[4.2,.45],[4.35,.5],[6,.85],[7,.86],[8.6,-.3]];
+  const depth=t=>{ let d=KEY[0][1]; for(let i=1;i<KEY.length;i++){ if(t>=KEY[i-1][0]) d=lerp(KEY[i-1][1],KEY[i][1],seg(t,KEY[i-1][0],KEY[i][0])); } return d; };
+  return {dur:9.6,
+    update(t){ pole.position.set(.03,H-depth(t),.03); },
+    labels:[
+      {p:[-.75,H+.07,.65],text:'undisturbed snow, drawn cut away'},
+      {p:[.6,1.125,.02],text:'soft new snow',t0:1.7},
+      {p:[.6,.9,.02],text:'firmer: a slab',t0:2.6},
+      {p:[.6,WLM,.02],text:'gives a little, 45 cm down',cls:'weak',t0:4.35},
+      {p:[.6,.3,.02],text:'hard old snow: the pole stops',t0:6}],
+    phases:[[0,'No pit. Turn a ski pole over, handle down.'],[1,'Push slowly with steady pressure. New snow gives easily.'],
+      [1.7,'It gets firmer: that is a slab.'],[4.2,'About 45 cm down the pole drops a little, through a soft band.'],
+      [4.4,'Below that the snow is firmer again.'],[6,'It stops on hard old snow.'],
+      [7,'Pull it out, remember the depths, and probe again a few metres on.']],
+    hud(t){ const d=Math.round(depth(t)*100); return t<7&&d>0?'Pole tip '+d+' cm down':''; },
+    badge:t=>t>7?{code:'Firm over soft, 45 cm down',text:'A pole finds thick weak layers best. One this thin is easy to miss.'}:null};
+}
+
+function buildHandPit(g){
+  const hw=.25, hz=.55, yb=H-.55, cw=.1, cd=.2, yc=WL0-.04;
+  floor(g);
+  g.add(layered(-1.5,-cw,-2,0)); g.add(layered(cw,1.5,-2,0)); g.add(layered(-cw,cw,-2,-cd)); g.add(layered(-cw,cw,-cd,0,0,WL1));
+  const top=layered(-cw,cw,-cd,0,WL1,H); g.add(top);
+  g.add(layered(-1.5,-hw,0,1.3)); g.add(layered(hw,1.5,0,1.3)); g.add(layered(-hw,hw,hz,1.3)); g.add(layered(-hw,hw,0,hz,0,yb));
+  const fill=layered(-hw,hw,0,hz,yb,H); g.add(fill);
+  const hand=solid(new THREE.SphereGeometry(.05,16,12),M.glove); hand.scale.set(1.1,.5,1.5); g.add(hand);
+  const defs=[
+    {y:1.125,x:-.14,kind:'F', pen:.1, text:'F: new snow'},
+    {y:.93,  x:0,   kind:'1F',pen:.06,text:'1F: the slab'},
+    {y:WLM,  x:.14, kind:'1F',pen:.12,text:'F: the weak layer is still here',cls:'weak'}];
+  const tools=defs.map(d=>{const tl=makeHandTool(d.kind); tl.position.set(d.x,d.y,.4); g.add(tl); return tl;});
+  const sL=slot(g,-cw-.008,-cw+.008,-cd-.008,.004,yc), sR=slot(g,cw-.008,cw+.008,-cd-.008,.004,yc), sB=slot(g,-cw,cw,-cd-.008,-cd+.008,yc);
+  const cg=new THREE.BoxGeometry(1,.012,.012); cg.translate(-.5,0,0);
+  const crack=solid(cg,M.crack); crack.position.set(cw,WL1,.006); crack.scale.x=2*cw; crack.visible=false; g.add(crack);
+  return {dur:12,
+    update(t){
+      const dug=ease(seg(t,.6,2.4)), left=Math.max(1-dug,.001);
+      fill.visible=dug<.999; fill.scale.y=left; fill.position.y=yb*(1-left);
+      tools.forEach((tl,i)=>{const a=2.8+i*1.3; tl.visible=t>a-.2&&t<6.9; tl.position.z=lerp(.4,-defs[i].pen,ease(seg(t,a,a+1)));});
+      const pL=seg(t,7,7.5), pR=seg(t,7.5,8), pB=seg(t,8,8.6), s=ease(seg(t,9.6,10.3)); sL(pL); sR(pR); sB(pB);
+      crack.visible=s>0; top.position.set(0,-s*.008,s*.14);
+      hand.visible=(t>.4&&t<2.5)||(t>6.9&&t<11);
+      if(t<2.5) hand.position.set(.13*Math.sin(t*5),yb+(H-yb)*left+.05+.05*Math.abs(Math.sin(t*6)),hz/2);
+      else if(t<8.6) hand.position.set(t<7.5?-cw:t<8?cw:0,H+.03-(t<7.5?pL:t<8?pR:pB)*(H-yc),t<8?-cd/2+.05*Math.sin(t*14):-cd);
+      else hand.position.set(0,H+.03,lerp(-cd,-cd+.05,seg(t,8.6,9))+s*.14);
+    },
+    labels:[
+      {p:[0,H+.07,hz+.15],text:'about 50 cm deep',t1:2.6},
+      {p:[-.14,1.2,.03],text:defs[0].text,t0:3.5,t1:6.9},
+      {p:[0,1.01,.03],text:defs[1].text,t0:4.8,t1:6.9},
+      {p:[.14,WLM+.08,.03],text:defs[2].text,cls:'weak',t0:6.1,t1:6.9},
+      {p:[cw+.2,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak',t0:9.6}],
+    phases:[[0,'No pit. Scoop a hole with your hand, about forearm-deep.'],[2.6,'Push a fist, then a finger, into each layer of the little wall.'],
+      [5.2,'The soft band from your last real pit is still here, 45 cm down.'],
+      [7,'Hand shear: cut around a small column with your hand, to just below that layer.'],[9,'Pull the top of it gently toward you.'],
+      [9.6,'It comes away with a light pull, and the break is clean.']],
+    hud:()=>'',
+    badge:t=>t>10.4?{code:'Hand shear: easy',text:'A clean break on the layer 45 cm down, with a light pull.',tone:'warn'}:null};
 }
 
 function buildPST(g,v){
@@ -1126,7 +1286,7 @@ function renderVariants(step,keep){
   if(keep&&variantsBox.children.length){ variantsBox.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',step.variants[j][0]===variant?'true':'false')); return; }
   variantsBox.textContent='';
   variantsBox.hidden=false;
-  const s=document.createElement('small'); s.textContent='Result:'; variantsBox.appendChild(s);
+  const s=document.createElement('small'); s.textContent=step.pick||'Result:'; variantsBox.appendChild(s);
   step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
     b.setAttribute('aria-pressed',vr[0]===variant?'true':'false');
     b.addEventListener('click',()=>{ if(vr[0]!==variant) load(stepIndex,vr[0]); }); variantsBox.appendChild(b);});
@@ -1136,20 +1296,23 @@ function renderTicks(){
   inst.phases.slice(1).forEach(ph=>{const i=document.createElement('i'); i.style.left=(ph[0]/inst.dur*100)+'%'; ticks.appendChild(i);});
 }
 function setView(snap){
-  const c=STEPS[stepIndex].cam;
+  const s=STEPS[stepIndex], c=s.cams&&s.cams[variant]||s.cam;
   goal.az=c.az; goal.el=c.el; goal.r=c.r; goal.tg.fromArray(c.tg);
   cam.az=goal.az+wrap(cam.az-goal.az);
   if(snap||reduced){cam.az=goal.az; cam.el=goal.el; cam.r=goal.r; cam.tg.copy(goal.tg);}
 }
-const build=(step,g,v)=>step.id==='pit'?buildPit(g):step.id==='hand'?buildHand(g):step.id==='pst'?buildPST(g,v):step.id==='rb'?buildRB(g,v):buildColumn(g,step.id,v);
+const BUILD={pit:buildPit,hand:buildHand,pst:buildPST,rb:buildRB,
+  shovel:(g,v)=>v==='TILT'?buildTilt(g):buildShear(g),quick:(g,v)=>v==='HAND'?buildHandPit(g):buildPole(g)};
+const build=(step,g,v)=>BUILD[step.id]?BUILD[step.id](g,v):buildColumn(g,step.id,v);
 load=function(i,v,quiet,asked){
   if(quiz.on&&!asked) endQuiz();
   const step=STEPS[i], sameStep=i===stepIndex, firstLoad=!inst;
   stepIndex=i; variant=step.variants?(v||step.variants[0][0]):null;
   clearRoot();
+  root.rotation.x=step.tilt||.26;
   inst=build(step,root,variant);
   inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=U(l.text); e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
-  if(!sameStep) setView(firstLoad);
+  if(!sameStep||step.cams) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;
   markTabs(i); renderNotes(step.id); renderVariants(step,sameStep); renderTicks();
   here=step.id+(variant?'-'+variant.toLowerCase():'');
@@ -1163,7 +1326,7 @@ function finalCode(i,v){
   return code;
 }
 function ask(){
-  const tests=STEPS.map((s,i)=>i).filter(i=>STEPS[i].variants), pick=a=>a[Math.floor(Math.random()*a.length)];
+  const tests=STEPS.map((s,i)=>i).filter(i=>STEPS[i].variants&&!STEPS[i].noquiz), pick=a=>a[Math.floor(Math.random()*a.length)];
   let i,v; do{ i=pick(tests); v=pick(STEPS[i].variants)[0]; }while(i===stepIndex&&v===variant);
   quiz.done=false; load(i,v,true,true);
   quiz.code=inst.badge(inst.dur).code;

@@ -31,9 +31,14 @@ def test_problem_shows_its_weak_layer_and_the_tests_for_it(page, name, weak_laye
     assert page.locator(f"#prob-out a[href='{test_link}']").count() == 1
 
 
-def test_problems_with_no_weak_layer_get_no_profile_and_no_tests(page):
+def test_problems_with_no_weak_layer_get_a_slope_picture_and_no_tests(page):
     pick(page, "Loose snow, cornices, glide")
-    assert page.locator("#prob-out svg").count() == 0
+    picture = page.locator("#prob-out svg")
+    assert picture.count() == 1
+    assert "Hardness profile" not in picture.get_attribute("aria-label")
+    for part in ["cornice", "glide crack", "loose snow"]:
+        assert part in picture.get_attribute("aria-label")
+        assert part in picture.text_content()
     assert page.locator("#prob-out a").count() == 0
     assert "A pit has nothing to say" in page.text_content("#prob-out")
 

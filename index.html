@@ -213,6 +213,9 @@ dd{margin:0;color:var(--muted)}
 #units-note{white-space:normal}
 .pf rect.w{fill:var(--weak)}
 .pf text.w{fill:var(--warn-ink)}
+.pf path{fill:var(--line);stroke:var(--muted);stroke-width:1}
+.pf path.w{fill:var(--weak);stroke:var(--weak)}
+.pf polyline{fill:none;stroke:var(--ink);stroke-width:2}
 .limits{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--weak);border-radius:14px;padding:14px 18px}
 .limits p{margin:0;max-width:75ch}
 code{font-family:var(--mono);font-size:.92em}
@@ -617,6 +620,17 @@ function profileSVG(layers,found=[]){
     '<text class="m" x="'+(AX+8)+'" y="12">'+units+' down</text>'+bars+results+
     '<line x1="'+AX+'" x2="'+AX+'" y1="'+y(0)+'" y2="'+y(D)+'"/>'+ticks+scale+'</svg>';
 }
+// a slope in cross-section, for the problems a pit has nothing to say about
+const SLOPE_SVG='<svg class="pf slope" viewBox="0 0 274 258" role="img" aria-label="A slope in cross-section: a cornice overhanging the ridge at the top, '+
+  'a glide crack opening through the whole snowpack to the ground partway down, and loose snow spreading downhill from one point lower down.">'+
+  '<path d="M4,44 L70,44 L146,118 L146,134 L70,60 L4,60Z"/><path d="M152,124 L270,239 L270,255 L152,140Z"/>'+
+  '<polyline points="4,60 70,60 272,257"/>'+
+  '<path class="w" d="M54,44 C72,33 98,35 108,45 C100,51 86,49 76,57 L70,48Z"/>'+
+  '<path class="w" d="M196,166 C212,172 230,186 246,203 C238,211 226,205 214,192 C206,183 200,175 196,166Z"/>'+
+  '<text class="w" x="114" y="40">cornice</text>'+
+  '<line x1="149" y1="117" x2="166" y2="103"/><text class="w" x="170" y="102">glide crack</text>'+
+  '<line x1="198" y1="163" x2="208" y2="152"/><text class="w" x="211" y="150">loose snow</text>'+
+  '<text class="m" x="10" y="80">ground</text></svg>';
 // McCammon and Schweizer's five structural checks, applied to each boundary between two layers
 const SIGNS=['in the top metre','buried softer layer 10 cm thick or less','hardness step of one or more','persistent grain type','grain size step of 1 mm or more'];
 function warningSigns(layers){
@@ -915,7 +929,7 @@ const PROBLEMS=[
   pit:'Wet grains, four fingers to pencil, at any depth. The weak layer is often old facets or depth hoar that water has now reached. Wet snow sits at 0 °C, so a temperature profile shows how far down the melt has got.',
   tests:[['hand','Hand hardness','shows which layers are wet and soft, and where a soft layer sits under a slab. It cannot show whether that layer will fail.']],
   limit:'No test on this page was built around wet snow, and none of them says when a wet slab will release. Wet slabs can break widely and without clear warning. If the snow did not freeze hard overnight, or it is warming fast, stay off and out from under steep slopes. A hard freeze is not permission either: the same slope can release by mid-morning.'},
- {id:'other',name:'Loose snow, cornices, glide',layers:null,
+ {id:'other',name:'Loose snow, cornices, glide',layers:null,sketch:[SLOPE_SVG,'Where each one starts. None has a buried weak layer under a slab for a test to find.'],
   what:'Loose dry and loose wet avalanches start at a point in snow that has not formed a slab. Cornices break off ridgelines. A glide avalanche is the whole snowpack sliding on the ground.',
   pit:'None of these has a buried weak layer under a slab, and that is the one thing every test on this page looks for.',
   tests:[],
@@ -925,7 +939,8 @@ let problem=PROBLEMS[0];
 function renderProblem(){
   const p=problem, tests=p.tests.map(t=>'<li><strong><a href="#'+t[0]+'">'+t[1]+'</a></strong> '+t[2]+'</li>').join('');
   [...$('prob-chips').children].forEach((b,i)=>b.setAttribute('aria-pressed',PROBLEMS[i]===p?'true':'false'));
-  $('prob-out').innerHTML=U((p.layers?'<div>'+profileSVG(p.layers)+'<p class="sub">An example of the pattern. Real profiles vary.</p></div>':'')+
+  const pic=p.layers?[profileSVG(p.layers),'An example of the pattern. Real profiles vary.']:p.sketch;
+  $('prob-out').innerHTML=U('<div>'+pic[0]+'<p class="sub">'+pic[1]+'</p></div>'+
     '<div><h3>What it is</h3><p>'+p.what+'</p><h3>In the pit</h3><p>'+p.pit+'</p>'+
     (tests?'<h3>Tests that have something to say</h3><ul class="signs">'+tests+'</ul>':'')+
     '<h3>What a pit cannot settle</h3><p>'+p.limit+'</p></div>');

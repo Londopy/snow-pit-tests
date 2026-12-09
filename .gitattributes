@@ -1,0 +1,6 @@
+# Normalise line endings to LF everywhere, in the repository *and* in the
+# working tree, on every platform. Without this, Git on Windows defaults to
+# core.autocrlf=true and checks files out with CRLF.
+* text=auto eol=lf
+
+*.png binary

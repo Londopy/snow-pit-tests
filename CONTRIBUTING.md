@@ -8,6 +8,9 @@ Issues and pull requests are welcome.
   serve the folder with `python -m http.server 8000`.
 - Click through every test and every outcome, in light and dark mode and at phone
   width, and check the browser console is clean.
+- Run the browser tests: `pip install -r tests/requirements.txt`, then
+  `python -m playwright install chromium`, then `python -m pytest tests`. Add a test for
+  anything new that a user can do.
 - If you change how a test is built, loaded or recorded, say where the procedure
   comes from. People may copy what this page shows onto a real slope.
 - Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) if the change is

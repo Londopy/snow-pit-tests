@@ -28,8 +28,13 @@ Open it at **https://londo.me/snow-pit-tests/**.
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
 written down. The hand hardness tab draws the example snowpack's profile to scale and
-checks each layer boundary for five structural warning signs. Below the tests there is a
-glossary and the list of sources.
+checks each layer boundary for five structural warning signs.
+
+Below the tests, "From the forecast to the pit" takes each avalanche problem a forecast
+can name (storm slab, wind slab, persistent slab, deep persistent slab, wet slab) and
+shows an example profile, the tests that have something to say about it, and what a pit
+cannot settle. Then comes a record for a real pit of your own, a glossary and the list of
+sources.
 
 ## Using it
 
@@ -64,16 +69,36 @@ Under the timeline:
 
 Further down:
 
+- **From the forecast to the pit** has a button for each avalanche problem. The tests it
+  lists are links that open that test at the top of the page.
+- **Your pit** holds the place, date, aspect, elevation, slope angle, sky, wind and notes
+  for a real pit, and a checklist of the six obvious signs of unstable snow. On a phone,
+  "Measure the slope with this phone" reads the tilt sensor: hold the long edge of the
+  phone along a ski pole lying down the slope.
 - **Write down your own result** turns what you saw in a real pit into the field-book
   line, such as `CTM14 (SP) down 45`, and says what it means. Add to log keeps it, with an
   optional note.
 - **Pit log** lists the results you have added, to copy or print.
 - **Draw your own profile** takes each layer's depth, hand hardness, and optionally its
-  grain type and size. It draws the hardness profile and counts the warning signs at each
-  boundary between layers.
+  grain type and size. It draws the hardness profile, counts the warning signs at each
+  boundary between layers, and marks each logged result at its depth.
+- **Temperature profile** takes the snow temperature at each depth and works out the
+  gradient between readings. More than 1 °C over 10 cm is flagged as strong enough to
+  grow facets.
 
-The log and the profile are saved in your browser, on your device. Nothing is sent
-anywhere.
+Words with a dotted underline in the notes are glossary terms. Press one to read what it
+means.
+
+Print the pit puts all of it on one sheet. Everything you enter is saved in your browser,
+on your device, and nothing is sent anywhere.
+
+### Pit files
+
+Save as a file downloads the pit as a `.londopy` file, and Open a file loads one back,
+on this device or another. The file is a zip archive holding two small text files in
+[TOML](https://toml.io/): `londopy.toml`, which says the file is a pit from this page,
+and `pit.toml`, which holds the details, signs, layers, temperatures and results. Any
+unzip tool and text editor can read it.
 
 The page works offline once it has loaded, which helps where the signal is poor. On a
 phone you can also add it to the home screen from the browser menu, and it then opens
@@ -90,6 +115,17 @@ python -m http.server 8000
 Opening the file directly works, but the offline cache needs the page to be served over
 HTTPS, so it only applies to the published site.
 
+The tests in `tests/` drive the page in a real browser with
+[Playwright](https://playwright.dev/python/) and [pytest](https://pytest.org/):
+
+```
+pip install -r tests/requirements.txt
+python -m playwright install chromium
+python -m pytest tests
+```
+
+They also run on every pull request.
+
 ## How it works
 
 Everything is in `index.html`: the styles, the notes for each test, and one script that
@@ -103,6 +139,9 @@ background on each visit, so a change shows up the second time someone opens the
 you add a file the page needs, add it to the list at the top of `sw.js` and raise the
 cache number. `manifest.webmanifest` and the PNGs in `icons/` are what let a phone add
 the page to its home screen. The PNGs are drawn from `favicon.svg`.
+
+The page writes its version into every pit file it saves. That is `VERSION` near the top
+of the script in `index.html`, and it changes with each release.
 
 ## Sources
 
@@ -126,6 +165,19 @@ the page to its home screen. The PNGs are drawn from `favicon.svg`.
 - Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/),
   [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/)
   and [Hand pit](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/).
+- Statham and others, [A conceptual model of avalanche hazard](https://link.springer.com/article/10.1007/s11069-017-3070-5),
+  Natural Hazards 90, 2018. The avalanche problem types, and the weak layer and slab each one usually has, come from its table 4.
+- Avalanche.org Avalanche Encyclopedia, [Storm Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/storm-slab/),
+  [Wind Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/wind-slab/),
+  [Persistent Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/persistent-slab/),
+  [Deep Persistent Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/deep-persistent-slab/),
+  [Wet Slab](https://avalanche.org/avalanche-encyclopedia/avalanche/avalanche-problem/wet-slab/),
+  [Signs of Instability](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/signs-of-instability-red-flags/),
+  [Slope Angle](https://avalanche.org/avalanche-encyclopedia/terrain/slope-characteristics/slope-angle/)
+  and [Temperature gradient](https://avalanche.org/avalanche-encyclopedia/snowpack/snow-metamorphism/temperature-gradient/).
+  The checklist of obvious signs and the 30 to 50 degree band on the slope meter follow them.
+- University of British Columbia, ATSC 113, [Rounding and Faceting Snow Crystals](https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/07-met_concepts/07de-rounding-faceting-snow-crystals/).
+  The 1 °C per 10 cm rule of thumb for a strong temperature gradient comes from it.
 
 ## Disclaimer
 

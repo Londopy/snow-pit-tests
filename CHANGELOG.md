@@ -7,6 +7,28 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- "From the forecast to the pit": pick the avalanche problem in your forecast (storm
+  slab, wind slab, persistent slab, deep persistent slab, wet slab) to see an example
+  profile, the tests that have something to say about it, and what a pit cannot settle.
+  Links to forecasts for the United States, Canada and Europe.
+- A record for your own pit: place, date, aspect, elevation, slope angle, sky, wind and
+  notes, with a checklist of the six obvious signs of unstable snow.
+- A slope angle meter that reads a phone's tilt sensor and marks the 30 to 50 degree band
+  where most slab avalanches start.
+- A temperature profile that works out the gradient between readings and flags the ones
+  strong enough to grow facets.
+- Save a pit as a `.londopy` file and open it again, on any device.
+- Logged results that have a depth are marked on your profile at that depth.
+- Glossary terms in the notes open their entry when pressed.
+- Browser tests, run on every pull request.
+
+### Changed
+
+- Printing the pit now gives the whole record on one sheet: details, obvious signs, the
+  profile with its results, temperatures and the log.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

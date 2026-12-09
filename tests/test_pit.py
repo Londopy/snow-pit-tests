@@ -1,0 +1,104 @@
+import re
+
+
+def example_profile(page):
+    page.click("#p-example")
+
+
+def log_result(page, depth):
+    page.fill("#b-depth", str(depth))
+    line = page.text_content("#b-line")
+    page.click("#b-add")
+    return line
+
+
+def test_pit_details_survive_a_reload(page, load):
+    page.fill("#h-place", "North bowl")
+    page.select_option("#h-aspect", "NE")
+    page.fill("#h-slope_angle", "36")
+    page.check("#sign-whumpf")
+    load(page=page)
+    assert page.input_value("#h-place") == "North bowl"
+    assert page.input_value("#h-aspect") == "NE"
+    assert page.input_value("#h-slope_angle") == "36"
+    assert page.is_checked("#sign-whumpf")
+    assert not page.is_checked("#sign-cracks")
+    assert page.text_content("#h-signs-read").startswith("1 ticked")
+
+
+def test_logged_result_is_marked_on_the_profile_at_its_depth(page):
+    example_profile(page)
+    assert page.locator("#p-out svg.marked").count() == 0
+    line = log_result(page, 45)
+    assert line.endswith(" down 45")
+    marked = page.locator("#p-out svg.marked")
+    assert line[: -len(" down 45")] in marked.text_content()
+    assert "at 45 cm" in marked.get_attribute("aria-label")
+
+
+def test_result_below_the_profile_is_not_drawn(page):
+    example_profile(page)
+    log_result(page, 300)
+    assert page.locator("#log-list li").count() == 1
+    assert page.locator("#p-out svg.marked").count() == 0
+
+
+def set_temps(page, readings):
+    for i, (depth, temp) in enumerate(readings):
+        if i:
+            page.click("#t-add")
+        page.fill(f"#t-d-{i}", str(depth))
+        page.fill(f"#t-t-{i}", str(temp))
+
+
+def test_temperature_gradients_flag_the_strong_one(page):
+    set_temps(page, [(0, -12), (20, -8), (40, -7)])
+    items = page.locator("#t-out li").all_text_contents()
+    assert len(items) == 2
+    assert "0 to 20 cm: 2.0 °C per 10 cm" in items[0] and "Strong" in items[0]
+    assert "20 to 40 cm: 0.5 °C per 10 cm" in items[1] and "Weak" in items[1]
+
+
+def test_exactly_one_degree_per_ten_cm_is_not_strong(page):
+    set_temps(page, [(10, -5), (30, -3)])
+    assert "Weak" in page.text_content("#t-out li")
+
+
+def test_snow_warmer_than_freezing_is_refused(page):
+    set_temps(page, [(0, -3), (20, 2)])
+    assert "never warmer than 0" in page.text_content("#t-msg")
+    assert page.locator("#t-out li").count() == 0
+
+
+def test_print_sheet_holds_the_whole_pit_on_one_page(page):
+    page.fill("#h-place", "North bowl")
+    page.check("#sign-wind")
+    example_profile(page)
+    line = log_result(page, 45)
+    set_temps(page, [(0, -12), (20, -8)])
+    page.evaluate("window.print = () => {}")
+    page.click("#pit-print")
+    page.emulate_media(media="print")
+    sheet = page.inner_text("#pitsheet")
+    for part in ("North bowl", "Wind loading.", "Profile", "Temperatures", "2.0 °C per 10 cm", line):
+        assert part in sheet
+    assert not page.is_visible(".wrap")
+    pdf = page.pdf(format="A4")
+    assert len(re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1
+
+
+def test_new_pit_needs_two_presses_and_clears_everything(page, load):
+    page.fill("#h-place", "North bowl")
+    page.check("#sign-wind")
+    example_profile(page)
+    log_result(page, 45)
+    set_temps(page, [(0, -12), (20, -8)])
+    page.click("#pit-new")
+    assert page.input_value("#h-place") == "North bowl"
+    page.click("#pit-new")
+    load(page=page)
+    assert page.input_value("#h-place") == ""
+    assert not page.is_checked("#sign-wind")
+    assert page.locator("#log-list li").count() == 0
+    assert page.locator("#p-out svg").count() == 0
+    assert page.locator("#t-out li").count() == 0

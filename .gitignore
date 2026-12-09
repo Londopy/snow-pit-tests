@@ -5,3 +5,6 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+
+__pycache__/
+.pytest_cache/

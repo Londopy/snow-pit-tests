@@ -1,0 +1,40 @@
+name: Tests
+
+# The page has no build step and no unit you can call from outside, so the
+# tests drive it the way a person does: a real browser, every tab, the pit
+# record, a saved file opened again, a phone-width screen, no WebGL, offline.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# a second push to the same branch makes the first run pointless
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+
+      - run: pip install -r tests/requirements.txt
+
+      # Chromium only: the tests need one browser with software WebGL, and
+      # downloading all three triples the run for no extra coverage here.
+      - run: python -m playwright install --with-deps chromium
+
+      - run: python -m pytest tests

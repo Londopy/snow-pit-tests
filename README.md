@@ -89,7 +89,8 @@ Further down:
 Words with a dotted underline in the notes are glossary terms. Press one to read what it
 means.
 
-Print the pit puts all of it on one sheet. Everything you enter is saved in your browser,
+Print the pit puts all of it on a sheet of its own. A typical pit fits on one page, and
+a long one runs on to a second. Everything you enter is saved in your browser,
 on your device, and nothing is sent anywhere.
 
 ### Pit files

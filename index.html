@@ -173,7 +173,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .term:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
 #tip{position:absolute;z-index:5;width:max-content;max-width:min(320px,calc(100vw - 16px));background:var(--panel);color:var(--ink);border:1px solid var(--muted);
   border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 6px 18px rgba(10,25,35,.16)}
-#tip:empty{display:none}
+#tip:empty{padding:0;border:0;box-shadow:none}
 #prob-chips{margin:0 0 6px}
 #prob-out h3{margin-top:14px}
 #prob-out h3:first-child{margin-top:0}
@@ -376,7 +376,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
       <div id="meter">
         <button class="btn" id="meter-start" type="button">Measure the slope with this phone</button>
         <div id="meter-live" hidden>
-          <p class="sub">Lay a ski pole on the snow pointing straight down the slope, at its steepest part, and hold the long edge of the phone along the pole.</p>
+          <p class="sub">Standing somewhere safe, lay a ski pole on the snow pointing straight down the slope and hold the long edge of the phone along the pole.</p>
           <output id="meter-angle" aria-live="off"></output>
           <svg class="tilt" viewBox="0 0 300 30" aria-hidden="true">
             <rect x="0" y="4" width="300" height="8"/><rect class="w" x="150" y="4" width="100" height="8"/>
@@ -405,8 +405,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     </div>
     <p id="file-msg" role="status"></p>
     <div class="bout" id="file-confirm" hidden>
-      <button class="btn" id="file-replace" type="button">Replace my pit</button>
-      <button class="btn" id="file-keep" type="button">Keep mine</button>
+      <button class="btn" id="file-replace" type="button" aria-describedby="file-msg">Replace my pit</button>
+      <button class="btn" id="file-keep" type="button" aria-describedby="file-msg">Keep mine</button>
     </div>
   </section>
 
@@ -546,6 +546,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const VERSION='0.6.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
@@ -829,8 +830,8 @@ tabs.addEventListener('keydown',e=>{
 });
 // longest first, so "persistent weak layer" is taken before "weak layer"
 const TERMS=[...document.querySelectorAll('.gloss div')].map(d=>{
-  const name=d.firstChild.textContent;
-  return {name,say:d.lastChild.textContent,re:new RegExp('\\b'+name.replace(/s$/,'').replace(/ /g,'[ -]')+'(?:s|d|ed|ing)?\\b','i')};
+  const name=d.querySelector('dt').textContent;
+  return {name,say:d.querySelector('dd').textContent,re:new RegExp('\\b'+name.replace(/s$/,'').replace(/ /g,'[ -]')+'(?:s|d|ed|ing)?\\b','i')};
 }).sort((a,b)=>b.name.length-a.name.length);
 // the first mention of each glossary term in a block of text becomes a button that shows what it means
 function linkTerms(box){
@@ -856,14 +857,17 @@ function openTip(b){
   name.textContent=term.name+'. '; tip.append(name,term.say);
   const r=b.getBoundingClientRect(), page=document.documentElement;
   tip.style.left=Math.max(8,Math.min(r.left,page.clientWidth-tip.offsetWidth-8))+window.scrollX+'px';
-  tip.style.top=r.bottom+window.scrollY+6+'px';
+  const below=r.bottom+6+tip.offsetHeight<=innerHeight||r.top<tip.offsetHeight+6;
+  tip.style.top=(below?r.bottom+6:r.top-tip.offsetHeight-6)+window.scrollY+'px';
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('.term');
   if(b&&b!==tipFor) openTip(b); else if(!e.target.closest('#tip')) closeTip();
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeTip(); });
-window.addEventListener('resize',closeTip);
+// a phone's address bar showing or hiding changes the height, which is no reason to close it
+let tipWidth=innerWidth;
+window.addEventListener('resize',()=>{ if(innerWidth!==tipWidth){ tipWidth=innerWidth; closeTip(); } });
 function renderNotes(id){
   closeTip();
   $('notes').innerHTML=U(NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+(typeof c[1]==='function'?c[1]():c[1])+'</div>').join(''));
@@ -880,7 +884,7 @@ const PROBLEMS=[
   tests:[['shovel-tilt','Shovel tilt','made for soft snow in the top 40 cm, where layers inside a storm hide.'],
     ['quick-hand','Hand pit and hand shear','reach the top 45 cm and take seconds, so repeat them as the snow piles up.'],
     ['ct-sp','Compression test','shows how easily a fracture starts near the surface, but it can crush very soft snow before a layer shows.']],
-  limit:'Storm snow changes by the hour, so a result from the morning is old by the afternoon. The extended column test has trouble with very soft storm snow. Shooting cracks on small, steep test slopes are a faster signal than a pit, and the usual advice is to stay out of avalanche terrain during intense snowfall and for a day or more after it.'},
+  limit:'Storm snow changes by the hour, so a result from the morning is old by the afternoon. The extended column test has trouble with very soft storm snow. Cracks shooting out from your skis are a faster warning than any pit, and the usual advice is to stay out of avalanche terrain during intense snowfall and for a day or more after it.'},
  {id:'wind',name:'Wind slab',
   layers:[{a:0,b:35,h:'P',g:'RG',name:'wind slab'},{a:35,b:42,h:'F',g:'DF',name:'soft snow below',weak:1},{a:42,b:110,h:'1F',g:'RG',name:'old snow'}],
   what:'Snow the wind has stripped off one side of a ridge or rib and packed into a drift on the other: below ridgelines, in cross-loaded gullies, behind rollovers. It usually settles within several days, slower in the cold.',
@@ -893,7 +897,7 @@ const PROBLEMS=[
   layers:[{a:0,b:20,h:'F',g:'PP',name:'new snow'},{a:20,b:60,h:'1F',g:'RG',name:'slab'},{a:60,b:62,h:'F',g:'SH',name:'surface hoar'},{a:62,b:130,h:'P',g:'RG',name:'old snow'}],
   what:'A slab on a weak layer that formed at the surface, was buried, and gains strength slowly: surface hoar, facets, or facets on a crust. It can stay reactive for weeks or months, be triggered from a distance, and break across terrain that would stop a storm slab or a wind slab.',
   pit:'The weak layer is in the middle or upper snowpack and is often a thin line that is easy to miss. The slab above it is four fingers to pencil. This is the problem the five warning signs in a profile were made for.',
-  tests:[['ect-p','Extended column','shows whether a fracture both starts and crosses the column. ECTP on this layer is an unstable result. It struggles once the layer is deeper than about 120 cm.'],
+  tests:[['ect-p','Extended column','shows whether a fracture both starts and crosses the column. ECTP on this layer means treating similar slopes as suspect. It struggles once the layer is deeper than about 120 cm.'],
     ['pst-end','Propagation saw','shows whether a fracture keeps running once it has started, and works on layers too deep for tapping.'],
     ['ct-sp','Compression test','finds the layer. A sudden, clean break matters more than the tap count.']],
   limit:'The layer changes over short distances, so the feedback is irregular. One stable result, or tracks on the slope, does not show that the slope is fine. Forecasters ask for a wide margin with this problem: conservative terrain, whatever one pit says.'},
@@ -909,13 +913,13 @@ const PROBLEMS=[
   layers:[{a:0,b:20,h:'4F',g:'MF',name:'wet surface snow'},{a:20,b:70,h:'1F',g:'MF',name:'wet slab'},{a:70,b:76,h:'F',g:'FC',name:'wet facets'},{a:76,b:110,h:'P',g:'MF',name:'old snow'}],
   what:'A slab that releases when rain or meltwater weakens it, or weakens a layer under it. It peaks during rain and long warm spells, and the timing differs from one slope to the next.',
   pit:'Wet grains, four fingers to pencil, at any depth. The weak layer is often old facets or depth hoar that water has now reached. Wet snow sits at 0 °C, so a temperature profile shows how far down the melt has got.',
-  tests:[['hand','Hand hardness','shows which layers are wet and soft, and whether there is a weak layer under them.']],
-  limit:'No test on this page was built around wet snow, and none of them says when a wet slab will release. Wet slabs can break widely and without clear warning. What counts is whether the snow froze hard overnight and how fast it is warming, so go early, or stay on colder slopes and off steep terrain during a big warm-up.'},
+  tests:[['hand','Hand hardness','shows which layers are wet and soft, and where a soft layer sits under a slab. It cannot show whether that layer will fail.']],
+  limit:'No test on this page was built around wet snow, and none of them says when a wet slab will release. Wet slabs can break widely and without clear warning. If the snow did not freeze hard overnight, or it is warming fast, stay off and out from under steep slopes. A hard freeze is not permission either: the same slope can release by mid-morning.'},
  {id:'other',name:'Loose snow, cornices, glide',layers:null,
   what:'Loose dry and loose wet avalanches start at a point in snow that has not formed a slab. Cornices break off ridgelines. A glide avalanche is the whole snowpack sliding on the ground.',
   pit:'None of these has a buried weak layer under a slab, and that is the one thing every test on this page looks for.',
   tests:[],
-  limit:'Anything at all. A pit has nothing to say about these problems, and glide avalanches are close to unpredictable. Go by the forecast and by what you can see above you.'}
+  limit:'Anything at all. A pit has nothing to say about these problems, and glide avalanches are close to unpredictable. Stay out from under cornices and glide cracks, and off slopes where loose snow could carry you into a gully or over rocks.'}
 ];
 let problem=PROBLEMS[0];
 function renderProblem(){
@@ -927,6 +931,13 @@ function renderProblem(){
     '<h3>What a pit cannot settle</h3><p>'+p.limit+'</p></div>');
   linkTerms($('prob-out'));
 }
+function showStage(){
+  if($('stage').getBoundingClientRect().bottom>=80) return;
+  $('stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(!$('view').hidden) $('view').focus({preventScroll:true});
+}
+// the hash does not change when the link is to the scene already open
+$('prob-out').addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&a.hash===location.hash) showStage(); });
 PROBLEMS.forEach(p=>{
   const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=p.name;
   b.addEventListener('click',()=>{ problem=p; closeTip(); renderProblem(); });
@@ -1016,17 +1027,20 @@ $('bform').addEventListener('submit',e=>e.preventDefault());
 $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
 /* ---------- your pit: details, signs, log, profile, temperatures ---------- */
-const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const text=v=>typeof v==='string'?v:Number.isFinite(v)?String(v):'';
 function saved(k){ try{ return JSON.parse(store.get(k)); }catch(e){ return null; } }
 // buttons that throw work away ask once: the first press arms them, a second press within a few seconds does it
 function twice(b,fn){
-  const label=b.textContent; let armed=0;
+  const label=b.textContent; let armed=0, at=0;
+  const disarm=()=>{ clearTimeout(armed); armed=0; b.textContent=label; };
   b.addEventListener('click',()=>{
-    if(armed){ clearTimeout(armed); armed=0; b.textContent=label; fn(); return; }
-    b.textContent='Press again to confirm';
-    armed=setTimeout(()=>{ armed=0; b.textContent=label; },4000);
+    // a double tap is one press, not a press and its confirmation
+    if(armed&&Date.now()-at>300){ disarm(); fn(); return; }
+    if(armed) return;
+    at=Date.now(); b.textContent='Press again to confirm';
+    armed=setTimeout(disarm,4000);
   });
+  return disarm;
 }
 const X_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 const ROW_MAX=20;
@@ -1052,11 +1066,11 @@ function rowList(key,name,cls,blank,fields,update){
 const numberField=(id,label,more)=>'<label class="field"><span>'+label+'</span><input id="'+id+'" type="number" inputmode="decimal" '+more+'></label>';
 
 const cleanLog=v=>(Array.isArray(v)?v:[]).filter(e=>e&&typeof e.line==='string'&&Number.isFinite(e.t)&&Math.abs(e.t)<=8.64e15)
-  .map(e=>({t:e.t,line:e.line.slice(0,80),note:text(e.note).slice(0,80)}));
+  .slice(-200).map(e=>({t:e.t,line:e.line.slice(0,80),note:text(e.note).slice(0,80)}));
 let log=cleanLog(saved('log'));
 const stamp=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 // a logged line that ends in a depth is drawn on the profile at that depth
-const resultMarks=()=>log.map(e=>{ const m=/ down (\d+)$/.exec(e.line); return m&&{d:Number(m[1]),text:e.line.slice(0,m.index)}; }).filter(Boolean);
+const resultMarks=()=>log.map(e=>{ const m=/ down (\d+)$/.exec(e.line); return m&&{d:Number(m[1]),text:e.line.slice(0,m.index).replace(/[,\s]+$/,'')}; }).filter(Boolean);
 
 const blankLayer=()=>({b:'',h:'F',g:'',s:''});
 const cleanLayers=v=>(Array.isArray(v)?v:[]).slice(0,ROW_MAX).map(r=>r&&typeof r==='object'?
@@ -1076,10 +1090,10 @@ function readProfile(){
 }
 const profileLine=layers=>layers.map(l=>l.a+'-'+l.b+' '+l.h+(l.g?' '+l.g:'')+(l.s?' '+l.s+' mm':'')).join('; ');
 const SIGNS_NOTE='The more signs meet at one boundary, the more it deserves a column test. Few signs does not make a slope safe.';
-function updateProfile(){
-  const [layers,problem]=readProfile(), empty=prof.rows.every(r=>r.b===''), marks=resultMarks();
-  store.set('profile',JSON.stringify(prof.rows));
-  $('p-msg').textContent=problem;
+function updateProfile(){ store.set('profile',JSON.stringify(prof.rows)); drawProfile(); }
+function drawProfile(){
+  const [layers,msg]=readProfile(), empty=prof.rows.every(r=>r.b===''), marks=resultMarks();
+  $('p-msg').textContent=msg;
   $('p-out').classList.toggle('wide',marks.some(m=>layers.length&&m.d<=layers[layers.length-1].b));
   $('p-out').innerHTML=!layers.length?'<p class="sub">Give the first layer a bottom depth to see it drawn.</p>':profileSVG(layers,marks)+'<div>'+
     (layers.length>1?'<h3>Warning signs at each boundary</h3>'+U(signsHTML(layers))+'<p class="sub">'+SIGNS_NOTE+' Two of the five checks need the grain type and size.</p>':
@@ -1112,13 +1126,15 @@ function readTemps(){
   return [out,''];
 }
 // the rule of thumb: more than 1 degree over 10 cm is a strong gradient
-const gradients=list=>list.slice(1).map((b,i)=>{ const a=list[i], g=Math.round(Math.abs(b.t-a.t)/(b.d-a.d)*100)/10; return {a:a.d,b:b.d,g,strong:g>1}; });
-const gradientsHTML=list=>'<ul class="signs">'+gradients(list).map(x=>'<li><strong>'+x.a+' to '+x.b+' cm: '+x.g.toFixed(1)+' °C per 10 cm.</strong> '+
+const gradients=list=>list.slice(1).map((b,i)=>{ const a=list[i], g=Math.abs(b.t-a.t)/(b.d-a.d)*10; return {a:a.d,b:b.d,g,strong:g>1}; });
+// one decimal, or two where one would round a strong gradient down to 1.0
+const perTen=x=>x.g.toFixed(x.strong&&x.g<1.05?2:1);
+const gradientsHTML=list=>'<ul class="signs">'+gradients(list).map(x=>'<li><strong>'+x.a+' to '+x.b+' cm: '+perTen(x)+' °C per 10 cm.</strong> '+
   (x.strong?'Strong. Grains here tend to turn into facets.':'Weak. Grains here tend to round and bond.')+'</li>').join('')+'</ul>';
 function updateTemps(){
-  const [list,problem]=readTemps();
+  const [list,msg]=readTemps();
   store.set('temps',JSON.stringify(temp.rows));
-  $('t-msg').textContent=problem;
+  $('t-msg').textContent=msg;
   $('t-out').innerHTML=list.length>1?gradientsHTML(list)+'<p class="sub">A strong gradient next to a crust, or near the surface on clear cold nights, is where weak layers form.</p>':
     '<p class="sub">Add at least two readings to see the gradient between them.</p>';
   $('t-clear').hidden=temp.rows.length===1&&temp.rows[0].d===''&&temp.rows[0].t==='';
@@ -1163,7 +1179,7 @@ function renderLog(){
     '<div><code>'+esc(e.line)+'</code>'+(e.note?'<span>'+esc(e.note)+'</span>':'')+'</div>'+
     '<button class="ibtn" type="button" data-remove="'+i+'" aria-label="Remove '+esc(e.line)+' from the log">'+X_ICON+'</button></li>').join('');
   $('log-empty').hidden=!!log.length; $('log-list').hidden=$('log-tools').hidden=!log.length;
-  updateProfile();
+  drawProfile();
 }
 $('b-logform').addEventListener('submit',e=>{
   e.preventDefault();
@@ -1177,9 +1193,15 @@ $('log-list').addEventListener('click',e=>{
 });
 twice($('log-clear'),()=>{ log=[]; renderLog(); $('b-add').focus(); });
 renderLog();
-// another tab of this page added or removed an entry
-window.addEventListener('storage',e=>{ if(e.key==='snow-pit-tests.log'){ log=cleanLog(saved('log')); renderLog(); } });
-twice($('pit-new'),()=>{ pit=cleanPit(null); log=[]; waiting=null; renderPit(); renderLog(); prof.set([]); temp.set([]); fileSay(''); $('h-place').focus(); });
+// another tab of this page changed the pit
+window.addEventListener('storage',e=>{
+  const k=(e.key||'').replace('snow-pit-tests.','');
+  if(k==='log'){ log=cleanLog(saved('log')); renderLog(); }
+  else if(k==='pit'){ pit=cleanPit(saved('pit')); renderPit(); }
+  else if(k==='profile') prof.set(cleanLayers(saved('profile')));
+  else if(k==='temps') temp.set(cleanTemps(saved('temps')));
+});
+const disarmNew=twice($('pit-new'),()=>{ meterStop(''); pit=cleanPit(null); log=[]; waiting=null; renderPit(); renderLog(); prof.set([]); temp.set([]); fileSay(''); $('h-place').focus(); });
 
 /* ---------- slope angle from the phone's tilt sensor ---------- */
 // how far the phone's long edge is from level, from the pull of gravity along its three axes
@@ -1194,9 +1216,14 @@ function meterRead(e){
   if(!a||a.x==null||Math.hypot(a.x,a.y,a.z)<1) return;
   clearTimeout(tilt.waiting);
   // gravity is smoothed so a shaky hand does not make the number jump
+  if(!tilt.g){
+    const had=document.activeElement===$('meter-start');
+    $('meter-live').hidden=false; $('meter-start').hidden=true;
+    $('meter-msg').textContent='Measuring. The angle changes as you move the phone.';
+    if(had) $('meter-stop').focus();
+  }
   tilt.g=tilt.g?tilt.g.map((v,i)=>v+.2*([a.x,a.y,a.z][i]-v)):[a.x,a.y,a.z];
   tilt.angle=Math.round(tiltAngle(...tilt.g));
-  $('meter-live').hidden=false; $('meter-msg').textContent='';
   $('meter-angle').textContent=tilt.angle+'°';
   $('meter-read').textContent=slopeNote(tilt.angle);
   const x=Math.min(60,tilt.angle)*5; $('meter-needle').setAttribute('x1',x); $('meter-needle').setAttribute('x2',x);
@@ -1209,13 +1236,14 @@ function meterStop(msg){
 // a laptop has the event but no sensor behind it, so the button is for touch devices
 $('meter-start').hidden=!window.DeviceMotionEvent||!navigator.maxTouchPoints;
 $('meter-start').addEventListener('click',async()=>{
+  if(tilt) return;
   // iPhones ask before a page may read the sensor, and only from a tap
   if(DeviceMotionEvent.requestPermission){
     const ok=await DeviceMotionEvent.requestPermission().then(r=>r==='granted',()=>false);
     if(!ok){ $('meter-msg').textContent='Motion access was refused, so the page cannot read the tilt. Allow it in the browser settings, or type the angle in.'; return; }
   }
   tilt={waiting:setTimeout(()=>meterStop('This device is not reporting its tilt. Measure with an inclinometer and type the angle in.'),2500)};
-  $('meter-start').hidden=true; $('meter-msg').textContent='Waiting for the tilt sensor.';
+  $('meter-msg').textContent='Waiting for the tilt sensor.';
   window.addEventListener('devicemotion',meterRead);
 });
 $('meter-use').addEventListener('click',()=>{
@@ -1240,6 +1268,9 @@ function joined(parts){
   parts.forEach(p=>{ out.set(p,at); at+=p.length; });
   return out;
 }
+// some browsers have the streams but not the raw deflate format
+const can=kind=>{ try{ new window[kind]('deflate-raw'); return true; }catch(e){ return false; } };
+const canDeflate=can('CompressionStream'), canInflate=can('DecompressionStream');
 // runs bytes through a compression or decompression stream, giving up once the output passes the cap
 async function pump(bytes,stream,cap){
   const w=stream.writable.getWriter(), r=stream.readable.getReader(), parts=[]; let n=0;
@@ -1255,7 +1286,7 @@ async function zip(files){
   const enc=new TextEncoder(), d=new Date(), parts=[], dir=[]; let at=0;
   const time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1, date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
   for(const [i,[name,data]] of files.entries()){
-    const deflate=i>0&&!!window.CompressionStream, body=deflate?await pump(data,new CompressionStream('deflate-raw'),Infinity):data, n=enc.encode(name);
+    const deflate=i>0&&canDeflate, body=deflate?await pump(data,new CompressionStream('deflate-raw'),Infinity):data, n=enc.encode(name);
     // the 26 bytes a local header and a central directory entry have in common; 0x800 says the name is UTF-8
     const shared=packed(26,[[0,2,20],[2,2,0x800],[4,2,deflate?8:0],[6,2,time],[8,2,date],[10,4,crc32(data)],[14,4,body.length],[18,4,data.length],[22,2,n.length]]);
     parts.push(packed(4,[[0,4,0x04034b50]]),shared,n,body);
@@ -1283,7 +1314,7 @@ function zipEntries(buf){
 async function zipRead(buf,e,cap){
   if(e.size>cap||e.packed>cap) throw new FileError('That file unpacks to more than this page will read.');
   const v=new DataView(buf.buffer,buf.byteOffset,buf.length), from=e.at+30+v.getUint16(e.at+26,true)+v.getUint16(e.at+28,true), raw=buf.subarray(from,from+e.packed);
-  if(e.method===8&&!window.DecompressionStream) throw new FileError('This browser cannot unpack that file. Try a newer browser.');
+  if(e.method===8&&!canInflate) throw new FileError('This browser cannot unpack that file. Try a newer browser.');
   if(e.method!==0&&e.method!==8) throw new FileError('That file is packed in a way this page cannot read.');
   const data=e.method?await pump(raw,new DecompressionStream('deflate-raw'),cap):raw;
   if(data.length!==e.size||crc32(data)!==e.crc) throw new FileError('That file is damaged and could not be read.');
@@ -1339,7 +1370,11 @@ function readToml(src,file){
 }
 
 const FILE_KEYS=HEAD.map(h=>h[0]);
-const isEmptyPit=()=>FILE_KEYS.every(k=>!pit[k])&&!pit.signs.length&&!log.length&&!readProfile()[0].length&&!readTemps()[0].length;
+const isEmptyPit=()=>FILE_KEYS.every(k=>!pit[k])&&!pit.signs.length&&!log.length&&
+  prof.rows.every(r=>r.b===''&&r.g===''&&r.s==='')&&temp.rows.every(r=>r.d===''&&r.t==='');
+// what Save and Print leave out because it is not filled in properly yet
+const gaps=()=>[readProfile()[1]&&'The profile stops above the first layer that is not filled in properly.',
+  readTemps()[1]&&'The temperatures stop above the first reading that is not filled in properly.'].filter(Boolean).join(' ');
 const pitTitle=()=>(pit.place||'Snow pit')+(pit.date?' '+pit.date:'');
 function pitToml(){
   const head={schema:1}; FILE_KEYS.forEach(k=>{ if(pit[k]) head[k]=pit[k]; });
@@ -1358,32 +1393,36 @@ const rowsOf=v=>Array.isArray(v)?v.filter(r=>r&&typeof r==='object'):[];
 // returns what the file holds, or throws a FileError that says what is wrong with it
 async function readPitFile(file){
   if(file.size>FILE_MAX) throw new FileError('That file is over 1 MB, which is more than a pit needs. It was not opened.');
-  const buf=new Uint8Array(await file.arrayBuffer());
+  const buf=new Uint8Array(await file.arrayBuffer().catch(()=>{ throw new FileError('The browser could not read that file. Try picking it again.'); }));
   let entries, m, t;
   try{
     entries=zipEntries(buf);
     if(!entries.length||entries[0].name!=='londopy.toml'||entries[0].method!==0) throw new FileError('That is not a .londopy file.');
     m=readToml(await zipRead(buf,entries[0],FILE_MAX),'londopy.toml');
+    if(typeof m.format!=='number'||typeof m.app!=='string') throw new FileError('That is not a .londopy file.');
     if(!(m.format<=1)) throw new FileError('That file uses a newer .londopy format than this page knows. Reload the page to get the latest version, then open it again.');
     if(m.app!=='snow-pit-tests'){
       const e=new FileError('That file belongs to '+(/^[a-z0-9-]{1,40}$/.test(m.app)?m.app:'another app')+', not to this page.');
-      if(/^https:\/\/[^\s"<>]+$/.test(m.homepage)) e.homepage=m.homepage;
+      if(/^https:\/\/[^\s"<>]{1,200}$/.test(m.homepage)) e.homepage=m.homepage;
       throw e;
     }
     if(m.kind!=='pit') throw new FileError('That file holds something other than a pit, which this page cannot open.');
     const payload=entries.find(e=>e.name==='pit.toml');
     if(!payload) throw new FileError('That file has no pit in it.');
     t=readToml(await zipRead(buf,payload,FILE_MAX),'pit.toml');
+    if(typeof t.schema!=='number') throw new FileError('That pit file does not say which version of this page wrote it, so it was not opened.');
     if(!(t.schema<=1)) throw new FileError('That pit was saved by a newer version of this page. Reload the page to get the latest version, then open it again.');
   }catch(e){
     // a truncated or scrambled archive fails in DataView or in the decompressor
     if(e instanceof FileError) throw e;
     throw new FileError('That file is damaged and could not be read.');
   }
-  return {title:text(m.title).slice(0,80)||'the pit',pit:cleanPit(t),
+  const f={title:text(m.title).slice(0,80)||'the pit',pit:cleanPit(t),
     layers:cleanLayers(rowsOf(t.layer).map(l=>({b:l.bottom,h:l.hardness,g:l.grain,s:l.size}))),
     temps:cleanTemps(rowsOf(t.temperature).map(x=>({d:x.depth,t:x.temp}))),
     log:cleanLog(rowsOf(t.result).map(r=>({t:Date.parse(r.time),line:r.line,note:r.note})))};
+  f.dropped=rowsOf(t.layer).length-f.layers.length+rowsOf(t.temperature).length-f.temps.length+rowsOf(t.result).length-f.log.length;
+  return f;
 }
 let waiting=null;
 function fileSay(msg,bad,link){
@@ -1392,25 +1431,30 @@ function fileSay(msg,bad,link){
   $('file-confirm').hidden=!waiting;
 }
 function usePit(f){
-  waiting=null; pit=f.pit; log=f.log;
+  const asked=HEAD.map(h=>f.pit[h[0]]);
+  waiting=null; pit=f.pit; log=f.log; disarmNew(); meterStop('');
   renderPit(); prof.set(f.layers); temp.set(f.temps); renderLog();
-  fileSay('Opened '+f.title+'.'); $('file-open').focus();
+  // renderPit drops header values its fields do not accept
+  const left=f.dropped+HEAD.filter((h,i)=>pit[h[0]]!==asked[i]).length;
+  fileSay('Opened '+f.title+'.'+(left?' '+left+(left>1?' entries':' entry')+' in it could not be read and '+(left>1?'were':'was')+' left out.':''));
+  $('file-open').focus();
 }
 $('file-save').addEventListener('click',async()=>{
   const a=document.createElement('a'), name=pitTitle().replace(/[\\\/:*?"<>|\u0000-\u001f]/g,' ').trim()+'.londopy';
   a.href=URL.createObjectURL(new Blob([await pitFile()],{type:'application/octet-stream'})); a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-  waiting=null; fileSay('Saved as '+name+'. It holds the details, signs, layers, temperatures and results on this page.');
+  waiting=null; fileSay('Saved as '+name+'. '+(gaps()?gaps()+' Fix it and save again to keep the rest.':'It holds the details, signs, layers, temperatures and results on this page.'),!!gaps());
 });
 $('file-open').addEventListener('click',()=>$('file-pick').click());
 $('file-pick').addEventListener('change',async e=>{
   const file=e.target.files[0]; e.target.value=''; waiting=null;
   if(!file) return;
+  fileSay('Reading '+file.name+'.');
   let f;
   try{ f=await readPitFile(file); }
   catch(err){ if(!(err instanceof FileError)) throw err; fileSay(err.message,true,err.homepage); return; }
   if(isEmptyPit()){ usePit(f); return; }
-  waiting=f; fileSay('Opening '+f.title+' replaces the pit on this page.'); $('file-replace').focus();
+  waiting=f; fileSay('Opening '+f.title+' replaces the pit on this page.'); $('file-keep').focus();
 });
 $('file-replace').addEventListener('click',()=>usePit(waiting));
 $('file-keep').addEventListener('click',()=>{ waiting=null; fileSay('Kept the pit on this page.'); $('file-open').focus(); });
@@ -1421,6 +1465,7 @@ function printPit(){
   const head=HEAD.filter(h=>pit[h[0]]).map(h=>'<dt>'+h[1]+'</dt><dd>'+esc(pit[h[0]])+(h[0]==='slope_angle'?' degrees':'')+'</dd>').join('');
   const seen=SIGN_LIST.filter(s=>pit.signs.includes(s[0])).map(s=>s[1].toLowerCase()).join(', ');
   $('pitsheet').innerHTML='<h1>Pit notes</h1>'+(pit.date?'':'<p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>')+
+    (gaps()?'<p><strong>'+gaps()+'</strong></p>':'')+
     (head?'<dl>'+head+'</dl>':'')+
     '<section><h2>Obvious signs</h2><p>'+(seen?seen.charAt(0).toUpperCase()+seen.slice(1)+'.':'None noted.')+'</p></section>'+
     (layers.length?'<section><h2>Profile</h2><div class="cols">'+profileSVG(layers,marks)+
@@ -1440,7 +1485,7 @@ function setUnits(u){
   units=u; store.set('units',u);
   $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
   $('units-note').hidden=u==='cm';
-  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); renderProblem(); updateProfile(); refresh();
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); renderProblem(); drawProfile(); refresh();
 }
 $('u-cm').addEventListener('click',()=>setUnits('cm'));
 $('u-in').addEventListener('click',()=>setUnits('in'));
@@ -1489,7 +1534,7 @@ if(!renderer){
   $('caption').textContent='The 3D view could not load here. The build steps below still apply.';
   view.hidden=true; document.querySelector('.controls').hidden=$('steps').hidden=$('quiz-start').hidden=true;
   // links to a test from further down the page still open its notes
-  window.addEventListener('hashchange',()=>{ const h=fromHash(); if(h){ load(h.i); $('tabs').scrollIntoView(); } });
+  window.addEventListener('hashchange',()=>{ const h=fromHash(); if(h){ load(h.i); showStage(); } });
   return;
 }
 
@@ -2171,8 +2216,7 @@ window.addEventListener('hashchange',()=>{
   const h=fromHash();
   if(!h) return;
   if(location.hash.slice(1)!==here) load(h.i,h.v,true);
-  // a link further down the page opened this scene, so bring it into view
-  if($('stage').getBoundingClientRect().bottom<80){ $('stage').scrollIntoView({behavior:reduced?'auto':'smooth'}); view.focus({preventScroll:true}); }
+  showStage();
 });
 
 function resize(){

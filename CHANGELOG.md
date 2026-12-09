@@ -26,8 +26,8 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ### Changed
 
-- Printing the pit now gives the whole record on one sheet: details, obvious signs, the
-  profile with its results, temperatures and the log.
+- Printing the pit now gives the whole record: details, obvious signs, the profile with
+  its results, temperatures and the log. A typical pit fits on one page.
 
 ## [0.5.0] - 2026-12-08
 

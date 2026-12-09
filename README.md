@@ -23,11 +23,13 @@ Open it at **https://londo.me/snow-pit-tests/**.
 - Rutschblock (RB), with the block releasing on the second, fourth or sixth loading step,
   or not at all
 - Propagation saw test (PST), with END, ARR and SF outcomes
+- Shovel shear and shovel tilt tests
+- Quick checks that need no pit: the pole probe, the hand pit and the hand shear
 
 Each test animates step by step, with dimensions labelled and notes on how the result is
-written down. The hand hardness tab draws the example snowpack's profile to scale, and
-below the tests there is a section on quick checks you can do without digging (pole
-probe, hand pit and hand shear), a glossary and the list of sources.
+written down. The hand hardness tab draws the example snowpack's profile to scale and
+checks each layer boundary for five structural warning signs. Below the tests there is a
+glossary and the list of sources.
 
 ## Using it
 
@@ -50,16 +52,32 @@ puts the current address on the clipboard.
 
 Under the timeline:
 
+- **Steps as text** lists the steps of the current test. Each one is a button that jumps
+  to that step, so the page can be followed without watching the animation.
 - **Quiz me** plays a random test without showing how it is recorded, and asks you to
-  pick the line you would write down. `#quiz` opens the page straight into it.
+  pick the line you would write down. "Read the code" turns it around: you get the line
+  and pick what happened. "Hide the captions" takes away the running description as
+  well. `#quiz` opens the page straight into it.
 - **Print field card** prints a one-page summary of how each test is built and recorded.
 - **cm / in** switches the dimensions between centimetres and inches. Recorded results
   stay in centimetres, since that is how they are written.
 
-Further down, "Write down your own result" turns what you saw in a real pit into the
-field-book line, such as `CTM14 (SP) down 45`, and says what it means.
+Further down:
 
-The page works offline once it has loaded, which helps where the signal is poor.
+- **Write down your own result** turns what you saw in a real pit into the field-book
+  line, such as `CTM14 (SP) down 45`, and says what it means. Add to log keeps it, with an
+  optional note.
+- **Pit log** lists the results you have added, to copy or print.
+- **Draw your own profile** takes each layer's depth, hand hardness, and optionally its
+  grain type and size. It draws the hardness profile and counts the warning signs at each
+  boundary between layers.
+
+The log and the profile are saved in your browser, on your device. Nothing is sent
+anywhere.
+
+The page works offline once it has loaded, which helps where the signal is poor. On a
+phone you can also add it to the home screen from the browser menu, and it then opens
+like an app.
 
 ## Run it locally
 
@@ -83,7 +101,8 @@ are in `fonts/`, each with its license, so the page makes no requests to other s
 `sw.js` caches the page and those files for offline use and refreshes them in the
 background on each visit, so a change shows up the second time someone opens the page. If
 you add a file the page needs, add it to the list at the top of `sw.js` and raise the
-cache number.
+cache number. `manifest.webmanifest` and the PNGs in `icons/` are what let a phone add
+the page to its home screen. The PNGs are drawn from `favicon.svg`.
 
 ## Sources
 
@@ -97,7 +116,13 @@ cache number.
 - Jamieson and Johnston, [Rutschblock precision, technique variations and limitations](https://www.cambridge.org/core/journals/journal-of-glaciology/article/rutschblock-precision-technique-variations-and-limitations/F3B44E4485918BB2301E5476331147AB),
   Journal of Glaciology.
 - Schweizer and Jamieson, [Snowpack tests for assessing snow-slope instability](https://www.cambridge.org/core/journals/annals-of-glaciology/article/snowpack-tests-for-assessing-snowslope-instability/D9F4E1C8D8EFC93022F76CAF1DFD6930),
-  Annals of Glaciology, 2010. The limits of the pole probe and hand shear come from it.
+  Annals of Glaciology, 2010. The limits of the pole probe, hand shear and shovel shear come from it.
+- McCammon and Schweizer, [A field method for identifying structural weaknesses in the snowpack](https://arc.lib.montana.edu/snow-science/objects/issw-2002-477-481.pdf),
+  International Snow Science Workshop, 2002. The five warning signs and their thresholds come from it.
+- Fierz and others, [The International Classification for Seasonal Snow on the Ground](https://cryosphericsciences.org/publications/snow-classification/),
+  UNESCO-IHP Technical Documents in Hydrology No. 83, 2009. The grain type codes and the hand hardness scale follow it.
+- Kling, [Making Sense of Snow Stability Tests and How they Fit into Tour Planning](https://backcountryaccess.com/blog/p/making-sense-of-snow-stability-tests),
+  Backcountry Access, 2020. The shovel tilt steps follow it.
 - Avalanche.org Avalanche Encyclopedia, [Deep Tap Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/deep-tap-test-dtt/),
   [Rutschblock Test](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snowpack-test/rutschblock-test-rb/)
   and [Hand pit](https://avalanche.org/avalanche-encyclopedia/snowpack/snowpack-observations/snow-pit/hand-pit/).

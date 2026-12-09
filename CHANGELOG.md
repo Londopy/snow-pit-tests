@@ -7,6 +7,28 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The shovel shear and shovel tilt tests.
+- Animations for the pole probe and for the hand pit with a hand shear.
+- "Draw your own profile": enter each layer's depth, hand hardness, grain type and grain
+  size, and get the hardness profile drawn.
+- A count of five structural warning signs at every boundary between layers, for your own
+  profile and for the example snowpack.
+- A pit log that keeps the results you write down, with notes, to copy or print.
+- A "Read the code" quiz that shows a recorded line and asks what happened, and an option
+  to hide the captions while a question is open.
+- "Steps as text" under the timeline: the steps of the current test as a list of buttons.
+- Notes on where to dig a pit.
+- A web app manifest and icons, so a phone can add the page to its home screen.
+
+### Changed
+
+- The Rutschblock is shown on a slope of about 30 degrees, with the skier standing
+  upright on it.
+- The quick checks moved from a section below the tests to a tab of their own.
+- The hardness scale on the profile now runs to ice.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

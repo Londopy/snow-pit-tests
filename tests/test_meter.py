@@ -1,6 +1,7 @@
 import math
 
 import pytest
+from conftest import press_twice
 
 GRAVITY = 9.81
 
@@ -89,9 +90,7 @@ def test_refused_motion_permission_is_explained(context, load):
 def test_starting_a_new_pit_stops_the_meter(page):
     start(page)
     tilt(page, 35)
-    page.click("#pit-new")
-    page.wait_for_timeout(350)
-    page.click("#pit-new")
+    press_twice(page, "#pit-new")
     assert page.is_hidden("#meter-live")
     tilt(page, 20)
     assert page.input_value("#h-slope_angle") == ""

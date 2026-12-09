@@ -106,10 +106,11 @@ def test_new_pit_needs_two_presses_and_clears_everything(page, load):
     example_profile(page)
     log_result(page, 45)
     set_temps(page, [(0, -12), (20, -8)])
-    page.click("#pit-new")
+    page.dispatch_event("#pit-new", "click")
     assert page.input_value("#h-place") == "North bowl"
+    assert page.text_content("#pit-new") == "Press again to confirm"
     page.wait_for_timeout(350)
-    page.click("#pit-new")
+    page.dispatch_event("#pit-new", "click")
     load(page=page)
     assert page.input_value("#h-place") == ""
     assert not page.is_checked("#sign-wind")

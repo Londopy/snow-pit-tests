@@ -1033,11 +1033,12 @@ function saved(k){ try{ return JSON.parse(store.get(k)); }catch(e){ return null;
 function twice(b,fn){
   const label=b.textContent; let armed=0, at=0;
   const disarm=()=>{ clearTimeout(armed); armed=0; b.textContent=label; };
-  b.addEventListener('click',()=>{
-    // a double tap is one press, not a press and its confirmation
-    if(armed&&Date.now()-at>300){ disarm(); fn(); return; }
+  b.addEventListener('click',e=>{
+    // a double tap is one press, not a press and its confirmation. The event's own time counts, so a busy page
+    // that handles two separate presses back to back still sees the gap between them
+    if(armed&&e.timeStamp-at>300){ disarm(); fn(); return; }
     if(armed) return;
-    at=Date.now(); b.textContent='Press again to confirm';
+    at=e.timeStamp; b.textContent='Press again to confirm';
     armed=setTimeout(disarm,4000);
   });
   return disarm;

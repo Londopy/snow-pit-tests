@@ -75,7 +75,12 @@ def page(load):
 
 
 def press_twice(page, selector):
-    """Press a button that asks for confirmation, with the pause a person leaves between presses."""
-    page.click(selector)
+    """Press a button that asks for confirmation, with the pause a person leaves between presses.
+
+    The presses are sent straight to the button. A full click first waits for the button to hold still over
+    two animation frames, which on a slow runner drawing the 3D view in software can outlast the 4 s the
+    button stays armed.
+    """
+    page.dispatch_event(selector, "click")
     page.wait_for_timeout(350)
-    page.click(selector)
+    page.dispatch_event(selector, "click")

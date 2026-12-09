@@ -7,6 +7,11 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The second press on "Start a new pit" and the Clear buttons counts even when the page
+  was busy at the moment you pressed.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added

@@ -93,6 +93,11 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .track input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
 .variants{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .variants small{font-size:13px;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.seg{display:flex;margin-left:auto}
+.seg .chip{border-radius:0}
+.seg .chip:first-child{border-radius:999px 0 0 999px}
+.seg .chip:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
 .card h2{font:600 16px var(--display);margin:0 0 8px}
@@ -101,10 +106,13 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
 dt{font:500 12.5px var(--mono);white-space:nowrap}
 dd{margin:0;color:var(--muted)}
-.prof{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-.prow{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;font:400 11.5px var(--mono)}
-.pbar{height:22px;border-radius:4px;background:var(--line);display:flex;align-items:center;padding-left:6px;color:var(--ink);white-space:nowrap}
-.pbar.weak{background:var(--weak);color:#fff;height:10px;font-size:0}
+.pf{display:block;width:100%;height:auto;margin-top:6px}
+.pf text{font:400 12px var(--body);fill:var(--ink)}
+.pf .m{fill:var(--muted)}
+.pf .w{fill:var(--weak)}
+.pf line{stroke:var(--muted);stroke-width:1}
+.pf rect{fill:var(--line)}
+.pf rect.w{fill:var(--weak)}
 .limits{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--weak);border-radius:14px;padding:14px 18px}
 .limits p{margin:0;max-width:75ch}
 code{font-family:var(--mono);font-size:.92em}
@@ -124,6 +132,23 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 .dlg-head h2{font:600 18px var(--display);margin:0}
 .dlg-body{padding:16px 18px 8px}
 .dlg-body p{margin:0 0 10px;max-width:68ch}
+#fieldcard{display:none}
+@media print{
+  @page{margin:10mm}
+  .wrap,dialog{display:none!important}
+  body{background:#fff;color:#000;font-size:9pt;line-height:1.35}
+  #fieldcard{display:block;columns:2;column-gap:8mm}
+  #fieldcard h1{font:600 14pt var(--display);margin:0 0 3mm;column-span:all}
+  #fieldcard section{break-inside:avoid;margin:0 0 4mm}
+  #fieldcard h2{font:600 11pt var(--display);margin:0 0 1mm;border-bottom:.3mm solid #000}
+  #fieldcard h3{font:600 9pt var(--body);margin:1.5mm 0 .5mm}
+  #fieldcard ol,#fieldcard ul{margin:0;padding-left:1.3em;display:block}
+  #fieldcard p{margin:0 0 1mm}
+  #fieldcard dl{gap:.5mm 3mm}
+  #fieldcard dt{font-size:8.5pt}
+  #fieldcard dd{color:#000}
+  #fieldcard .fine{column-span:all;font-size:8pt;border-top:.3mm solid #000;padding-top:1.5mm;margin-top:2mm}
+}
 </style>
 </head>
 <body>
@@ -131,7 +156,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 <div class="wrap">
   <header>
     <h1>Snow pit tests, built step by step</h1>
-    <p class="lead">Pick a test, watch it get built and loaded, then read how the result is recorded. The example snowpack is 120 cm deep with a thin weak layer 45 cm down, drawn in orange so you can follow it.</p>
+    <p class="lead" id="lead">Pick a test, watch it get built and loaded, then read how the result is recorded. The example snowpack is 120 cm deep with a thin weak layer 45 cm down, drawn in orange so you can follow it.</p>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Tests"></nav>
@@ -166,6 +191,15 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <button class="btn" id="speed" type="button" aria-label="Playback speed 1×">1×</button>
       </div>
       <div class="variants" id="variants" hidden></div>
+      <div class="tools">
+        <button class="btn" id="copy" type="button" aria-live="polite">Copy link</button>
+        <button class="btn" id="print" type="button">Print field card</button>
+        <span class="stepno" id="units-note" hidden>Results are still written in centimetres.</span>
+        <div class="seg" role="group" aria-label="Units">
+          <button class="chip" id="u-cm" type="button" aria-pressed="true" aria-label="Centimetres">cm</button>
+          <button class="chip" id="u-in" type="button" aria-pressed="false" aria-label="Inches">in</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -185,6 +219,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     </nav>
   </footer>
 </div>
+
+<div id="fieldcard"></div>
 
 <dialog id="disclaimer" aria-labelledby="disclaimer-title">
   <div class="dlg-head">
@@ -209,6 +245,18 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
 const ease=p=>p*p*(3-2*p);
 const lerp=(a,b,p)=>a+(b-a)*p;
+// storage is blocked in some private modes; a setting then just does not stick
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+
+/* ---------- units ---------- */
+let units=store.get('units')==='in'?'in':'cm';
+const inch=n=>Math.round(n/2.54);
+// lengths are written in centimetres and metres everywhere; this rewrites them for display
+function U(s){
+  if(units==='cm') return s;
+  return s.replace(/(\d+)(?:–(\d+))? cm/g,(m,a,b)=>inch(a)+(b?'–'+inch(b):'')+' in')
+    .replace(/(\d+(?:\.\d+)?) m\b/g,(m,a)=>Math.round(a*3.281*2)/2+' ft');
+}
 
 /* ---------- snowpack ---------- */
 const H=1.2, WL0=.72, WL1=.75, WLM=.735;
@@ -222,15 +270,28 @@ const LAYERS=[
 // the deep tap test needs a weak layer too deep to tap from the surface: 95 cm down, under the old crust
 const DW0=.22, DW1=.25;
 const DEEP=[{y0:0,y1:DW0,col:0xaebfce},{y0:DW0,y1:DW1,col:0xe8743b},{y0:DW1,y1:.35,col:0xaebfce}].concat(LAYERS.slice(1));
-const PROFILE=[ // top-down, for the notes
-  ['0–15','F, new snow',1,false],['15–45','1F, wind slab',3,false],['45–48','F, facets',1,true],
-  ['48–85','4F, rounded grains',2,false],['85–120','P, old melt-freeze',4,false]
+const HARD=['F','4F','1F','P','K'];
+const PROFILE=[ // top-down, depths in cm
+  {a:0,b:15,h:'F',name:'new snow'},{a:15,b:45,h:'1F',name:'wind slab'},{a:45,b:48,h:'F',name:'weak layer',weak:true},
+  {a:48,b:85,h:'4F',name:'rounded grains'},{a:85,b:120,h:'P',name:'old melt-freeze'}
 ];
 
 /* ---------- notes ---------- */
-const profileHTML='<div class="prof">'+PROFILE.map(r=>
-  '<div class="prow"><span>'+r[0]+' cm</span><span class="pbar'+(r[3]?' weak':'')+'" style="width:'+(18+r[2]*18)+'%">'+r[1]+'</span></div>'+
-  (r[3]?'<div class="prow"><span></span><span style="color:var(--weak)">'+r[1]+': the weak layer</span></div>':'')).join('')+'</div>';
+// The usual field-book drawing: depth runs down the page and harder layers reach further left.
+function profileHTML(){
+  const AX=118, STEP=21, TOP=22, K=1.8, y=d=>TOP+d*K, depth=d=>units==='in'?inch(d):d;
+  const bars=PROFILE.map(l=>{const w=(HARD.indexOf(l.h)+1)*STEP;
+    return '<rect'+(l.weak?' class="w"':'')+' x="'+(AX-w)+'" y="'+y(l.a)+'" width="'+w+'" height="'+(l.b-l.a)*K+'"/>'+
+      '<text'+(l.weak?' class="w"':'')+' x="'+(AX+34)+'" y="'+(y((l.a+l.b)/2)+4)+'">'+l.name+'</text>';}).join('');
+  const ticks=[0,15,45,85,120].map(d=>'<line x1="'+AX+'" x2="'+(AX+5)+'" y1="'+y(d)+'" y2="'+y(d)+'"/>'+
+    '<text class="m" x="'+(AX+8)+'" y="'+(y(d)+4)+'">'+depth(d)+'</text>').join('');
+  const scale=HARD.map((h,i)=>'<text class="m" text-anchor="middle" x="'+(AX-(i+.5)*STEP)+'" y="'+(y(120)+16)+'">'+h+'</text>').join('');
+  const said=PROFILE.map(l=>depth(l.a)+' to '+depth(l.b)+' '+units+' '+l.h+', '+l.name).join('; ');
+  return '<svg class="pf" viewBox="0 0 260 258" role="img" aria-label="Hardness profile. '+said+'.">'+
+    '<text class="m" x="'+(AX+8)+'" y="12">'+units+' down</text>'+bars+
+    '<line x1="'+AX+'" x2="'+AX+'" y1="'+y(0)+'" y2="'+y(120)+'"/>'+ticks+scale+'</svg>'+
+    '<p style="margin:8px 0 0">Bars reach further left for harder snow. A long bar sitting on a short one is a slab over a weak layer.</p>';
+}
 
 const NOTES={
 pit:[
@@ -248,7 +309,7 @@ hand:[
   '<ol><li>Run a finger or a card down the wall and feel for bands that are softer or harder than their neighbours.</li>'+
   '<li>Push into each layer with gentle, steady force. The largest thing that goes in names the hardness.</li>'+
   '<li>Work down the scale: fist (F), four fingers (4F), one finger (1F), pencil (P), knife (K). Ice (I) stops the knife.</li>'+
-  '<li>Note the depth of each change. That is the hardness profile on the right.</li></ol>'],
+  '<li>Note the depth of each change and draw it. That drawing is the hardness profile.</li></ol>'],
  ['This pit\'s profile', profileHTML],
  ['What to look for',
   '<ul><li>A harder layer sitting on a softer one. That is a slab over a weak layer.</li>'+
@@ -371,8 +432,36 @@ tabs.addEventListener('keydown',e=>{
   if(cur<0||to<0) return;
   e.preventDefault(); load(to); tabs.children[to].focus();
 });
-function renderNotes(id){ $('notes').innerHTML=NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+c[1]+'</div>').join(''); }
+function renderNotes(id){
+  $('notes').innerHTML=U(NOTES[id].map(c=>'<div class="card"><h2>'+c[0]+'</h2>'+(typeof c[1]==='function'?c[1]():c[1])+'</div>').join(''));
+}
+// what Ctrl+P and the print button give: the build steps and codes for every test on one sheet
+function renderCard(){
+  const part=id=>NOTES[id].filter(c=>c[0]!=='What it tells you').map(c=>'<h3>'+c[0]+'</h3>'+c[1]).join('');
+  $('fieldcard').innerHTML=U('<h1>Snow pit tests: field card</h1>'+
+    '<section><h2>Hand hardness</h2><p>Push in with gentle, steady force. The largest thing that goes in names the layer: '+
+    'F fist, 4F four fingers, 1F one finger, P pencil, K knife, I ice.</p></section>'+
+    ['ct','dt','ect','rb','pst'].map(id=>'<section><h2>'+STEPS.find(s=>s.id===id).name+'</h2>'+part(id)+'</section>').join('')+
+    '<p class="fine">One pit is one point on one slope. Use tests to look for reasons to back off, never as permission to ski or ride a slope. '+
+    'londo.me/snow-pit-tests</p>');
+}
+let cur=0, refresh=()=>{};
+const LEAD=$('lead').textContent;
+function setUnits(u){
+  units=u; store.set('units',u);
+  $('u-cm').setAttribute('aria-pressed',u==='cm'); $('u-in').setAttribute('aria-pressed',u==='in');
+  $('units-note').hidden=u==='cm';
+  $('lead').textContent=U(LEAD); renderNotes(STEPS[cur].id); renderCard(); refresh();
+}
+$('u-cm').addEventListener('click',()=>setUnits('cm'));
+$('u-in').addEventListener('click',()=>setUnits('in'));
+$('print').addEventListener('click',()=>window.print());
+function flash(b,msg){ const was=b.dataset.label||(b.dataset.label=b.textContent); b.textContent=msg; setTimeout(()=>{b.textContent=was;},1600); }
+const copyBtn=$('copy');
+copyBtn.hidden=!navigator.clipboard;
+copyBtn.addEventListener('click',()=>navigator.clipboard.writeText(location.href).then(()=>flash(copyBtn,'Copied'),()=>flash(copyBtn,'Could not copy')));
 function markTabs(i){
+  cur=i;
   [...tabs.children].forEach((b,j)=>{b.setAttribute('aria-selected',j===i?'true':'false'); b.tabIndex=j===i?0:-1;});
   $('stage').setAttribute('aria-labelledby',tabs.children[i].id);
 }
@@ -394,6 +483,7 @@ disclaimer.addEventListener('close',()=>history.replaceState(null,'',back||locat
 let load=function(i){ markTabs(i); renderNotes(STEPS[i].id); };
 const first=fromHash()||{i:STEPS.findIndex(s=>s.id==='ect')};
 load(first.i);
+setUnits(units);
 if(location.hash==='#disclaimer') disclaimer.showModal();
 const view=$('view'), canvas=$('c');
 let renderer=null;
@@ -805,7 +895,7 @@ function buildPST(g,v){
       [1.2,'Cut the far side and the upslope end with the cord, to below the weak layer.'],
       [4.6,'Slide the saw into the weak layer at the downslope end.'],
       [TD,'Drag the blunt edge upslope through the weak layer at a steady pace.'],[C.te,endText]],
-    hud(t){const c=Math.round(100*C.cut*seg(t,TD,C.te)); return t>TD?('Cut '+c+' / 100 cm'):'';},
+    hud(t){const c=Math.round(100*C.cut*seg(t,TD,C.te)); return t>TD?('Cut '+c+' cm of 100 cm'):'';},
     badge(t){ if(t<C.te+.5) return null;
       if(v==='END') return {code:'PST '+pct+'/100 (END)',text:'Ran to the end with under half the column cut. Propagation likely.',tone:'warn'};
       if(v==='ARR') return {code:'PST '+pct+'/100 (ARR)',text:'Self-arrested after more than half the column was cut.'};
@@ -852,13 +942,14 @@ load=function(i,v,quiet){
   stepIndex=i; variant=step.variants?(v||step.variants[0][0]):null;
   clearRoot();
   inst=step.id==='pit'?buildPit(root):step.id==='hand'?buildHand(root):step.id==='pst'?buildPST(root,variant):step.id==='rb'?buildRB(root,variant):buildColumn(root,step.id,variant);
-  inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=l.text; e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
+  inst.labels.forEach(l=>{const e=document.createElement('div'); e.className='lbl'+(l.cls?' '+l.cls:''); e.textContent=U(l.text); e.hidden=true; labelsBox.appendChild(e); labelEls.push(e);});
   if(!sameStep) setView(firstLoad);
   scrub.max=inst.dur; t=reduced?inst.dur:0; playing=!reduced; lastStep=-1;
   markTabs(i); renderNotes(step.id); renderVariants(step,sameStep); renderTicks();
   here=step.id+(variant?'-'+variant.toLowerCase():'');
   if(!quiet) history.replaceState(null,'','#'+here);
 };
+refresh=()=>{ inst.labels.forEach((l,i)=>{labelEls[i].textContent=U(l.text);}); lastStep=-1; lastHud=lastBadge=null; };
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#disclaimer'){ if(!disclaimer.open){ back='#'+here; disclaimer.showModal(); } return; }
   const h=fromHash();
@@ -974,10 +1065,10 @@ function frame(now){
     if(v3.z>1){e.hidden=true;return;}
     e.hidden=false; e.style.left=clamp((v3.x*.5+.5)*w,40,w-40)+'px'; e.style.top=clamp((-v3.y*.5+.5)*h,22,h-4)+'px';});
   const si=stepAt();
-  if(si!==lastStep){caption.textContent=inst.phases[si][1]; stepno.textContent='Step '+(si+1)+' of '+inst.phases.length; lastStep=si;}
-  const hs=inst.hud(t); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
+  if(si!==lastStep){caption.textContent=U(inst.phases[si][1]); stepno.textContent='Step '+(si+1)+' of '+inst.phases.length; lastStep=si;}
+  const hs=U(inst.hud(t)); if(hs!==lastHud){hud.hidden=!hs; hud.textContent=hs; lastHud=hs;}
   const b=inst.badge(t), key=b?b.code:'';
-  if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=b.code; $('btext').textContent=b.text; badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}
+  if(key!==lastBadge){badge.hidden=!b; if(b){$('bcode').textContent=b.code; $('btext').textContent=U(b.text); badge.className='badge'+(b.tone==='warn'?' warn':'');} lastBadge=key;}
   if(document.activeElement!==scrub||playing) scrub.value=t;
   const pct=Math.round(t/inst.dur*1000)/10;
   if(pct!==lastPct){scrub.style.setProperty('--p',pct+'%'); lastPct=pct;}

@@ -264,6 +264,12 @@ ct:[
   '<dl><dt>CTV</dt><dd>Fractures while you isolate it</dd><dt>CTE 1–10</dt><dd>Easy, wrist taps</dd><dt>CTM 11–20</dt><dd>Moderate, elbow taps</dd>'+
   '<dt>CTH 21–30</dt><dd>Hard, shoulder taps</dd><dt>CTN</dt><dd>No fracture</dd></dl>'+
   '<p style="margin-top:10px">Add how it broke: <code>SP</code> sudden planar (pops clean), <code>SC</code> sudden collapse, <code>RP</code> resistant planar, <code>PC</code> progressive compression, <code>BRK</code> break. The sudden ones matter most. Example: <code>CTM14 (SP) down 45</code>.</p>'],
+ ['How it broke',
+  '<dl><dt>SP</dt><dd>A flat fracture crosses in one tap and the block slides easily</dd>'+
+  '<dt>SC</dt><dd>The fracture crosses in one tap and the weak layer visibly collapses</dd>'+
+  '<dt>RP</dt><dd>A flat fracture that takes more than one tap to cross, or a block that does not slide easily</dd>'+
+  '<dt>PC</dt><dd>The fracture usually crosses in one tap, then the layer is crushed a bit more by each tap after</dd>'+
+  '<dt>BRK</dt><dd>An uneven, irregular break</dd></dl>'],
  ['What it tells you',
   '<p>How easily a fracture starts in a small column, and how cleanly it breaks. It does not tell you whether the fracture would spread across a slope, and it gives plenty of false alarms. The extended column test was designed to answer the spreading question.</p>']
 ],
@@ -302,7 +308,9 @@ pst:[
 const STEPS=[
   {id:'pit', name:'Dig the pit', cam:{az:.5,el:.5,r:5.4,tg:[0,.5,-.2]}},
   {id:'hand',name:'Hand hardness', cam:{az:.3,el:.22,r:3.9,tg:[0,.62,0]}},
-  {id:'ct',  name:'Compression test', cam:{az:.45,el:.4,r:3.7,tg:[0,.8,-.1]}},
+  {id:'ct',  name:'Compression test', cam:{az:.45,el:.4,r:3.7,tg:[0,.8,-.1]},
+    variants:[['SP','Pops clean (CTM14 SP)'],['SC','Collapses (CTE4 SC)'],['RP','Breaks, stays put (CTH24 RP)'],
+      ['PC','Top layer crushes (CTE6 PC)'],['N','No fracture (CTN)']]},
   {id:'ect', name:'Extended column', cam:{az:.45,el:.42,r:4.2,tg:[0,.78,-.1]},
     variants:[['P','Propagates (ECTP)'],['N','No propagation (ECTN)'],['X','No fracture (ECTX)'],['PV','During isolation (ECTPV)']]},
   {id:'pst', name:'Propagation saw', cam:{az:.95,el:.4,r:4.4,tg:[.1,.72,-.45]},
@@ -427,7 +435,7 @@ function makeArm(reach,drop){
   g.add(upper); upper.add(fore); fore.add(hand);
   return {g,pose(joint,y){ // joint 0 wrist, 1 elbow, 2 shoulder; y is how high the palm is off the blade
     const lift=[0,0,0]; lift[joint]=y/[PALM,L2+PALM,D][joint];
-    upper.rotation.x=rest[0]+lift[2]; fore.rotation.x=rest[1]+lift[1]; hand.rotation.x=lift[0]-rest[0]-rest[1];
+    upper.rotation.x=rest[0]+lift[2]; fore.rotation.x=rest[1]+lift[1]; hand.rotation.x=lift[0]-rest[0]-rest[1]-.6*lift[2];
   }};
 }
 function makeHandTool(kind){ // what gets pushed into the wall for each hardness step; tip at the origin, pushing toward -z
@@ -497,9 +505,19 @@ function buildHand(g){
 
 // One entry per column-test outcome: f taps are given, tap `at` fractures (leave it out for no fracture),
 // the crack runs `len` of the column width in `run` seconds, and `slide` is how far the block then moves.
+// `collapse` is how much of the weak layer's thickness is lost, `squash` how much of the layer above the
+// fracture is crushed by the taps that follow, and `yF` moves the fracture off the weak layer.
 const CT_OUT={
   SP:{f:14,at:14,len:1,slide:.11,cap:'Tap 14: the slab pops off cleanly on the weak layer.',
-    badge:{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}}
+    badge:{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}},
+  SC:{f:4,at:4,len:1,collapse:.6,cap:'Tap 4: the weak layer collapses and the block drops.',
+    badge:{code:'CTE4 (SC)',text:'Easy, sudden collapse: the layer gave way on one tap.',tone:'warn'}},
+  RP:{f:24,at:24,len:1,cap:'Tap 24: a flat fracture crosses the column, but the block does not slide.',
+    badge:{code:'CTH24 (RP)',text:'Hard, resistant planar: a clean break that stays put.'}},
+  PC:{f:30,at:6,len:1,yF:1.05,squash:.3,cap:'Tap 6: a fracture crosses under the new snow, 15 cm down.',
+    end:'Thirty taps done. Each one crushed the new snow a little more, and the weak layer never fractured.',
+    badge:{code:'CTE6 (PC)',text:'Easy, progressive compression, in the new snow 15 cm down.'}},
+  N:{f:30,end:'Thirty taps done. Nothing fractured.',badge:{code:'CTN',text:'No fracture in 30 taps.'}}
 };
 const ECT_OUT={
   P:{f:12,at:12,len:1,run:.4,slide:.11,cap:'Tap 12: the fracture shoots across the whole column.',
@@ -513,7 +531,7 @@ const ECT_OUT={
 };
 
 function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
-  const ect=kind==='ect', o=ect?ECT_OUT[v]:CT_OUT[v||'SP'], pv=v==='PV';
+  const ect=kind==='ect', o=(ect?ECT_OUT:CT_OUT)[v], pv=v==='PV';
   const xl=ect?-.45:-.15, xr=-xl, W=xr-xl, d=.3, yb=.35, bx=ect?.32:0, yF=o.yF||WL1;
   floor(g);
   g.add(layered(-1.5,xl,-2,0)); g.add(layered(xr,1.5,-2,0)); g.add(layered(xl,xr,-2,-d));
@@ -575,7 +593,8 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
       {p:[xr+.2,H+.07,-d/2],text:'30 cm upslope',t1:7},
       {p:[xl-.4,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'},
       {p:[0,H+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
-      {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}],
+      {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}]
+      .concat(o.yF?[{p:[xl-.4,o.yF+.06,.02],text:'base of the new snow, 15 cm down',t0:tf}]:[]),
     phases,
     hud(t){ if(pv) return ''; const n=tapState(t,T0,P,o.f).n; return n?('Tap '+n+' / 30, '+stageName(n)):''; },
     badge:t=>t>tBadge?o.badge:null};

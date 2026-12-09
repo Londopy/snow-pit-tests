@@ -158,6 +158,8 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .signs strong{color:var(--ink);font-weight:600}
 #p-msg:empty,#t-msg:empty,#file-msg:empty{display:none}
 #p-msg,#t-msg{color:var(--warn-ink);margin:0 0 8px}
+#file-msg{margin:10px 0 0;color:var(--muted)}
+#file-msg.bad{color:var(--warn-ink)}
 @media (min-width:701px){.pout.wide{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
 .pf .r{font:500 11px var(--mono)}
 .pf line.g{stroke:var(--ink);stroke-dasharray:3 3}
@@ -333,8 +335,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
         <label>Place<input id="h-place" type="text" maxlength="60" autocomplete="off"></label>
         <label>Date<input id="h-date" type="date"></label>
         <label>Aspect<select id="h-aspect"><option value="">not noted</option><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></label>
-        <label>Elevation<input id="h-elev" type="text" maxlength="12" autocomplete="off"></label>
-        <label>Slope angle (degrees)<input id="h-angle" type="number" inputmode="numeric" min="0" max="90"></label>
+        <label>Elevation<input id="h-elevation" type="text" maxlength="12" autocomplete="off"></label>
+        <label>Slope angle (degrees)<input id="h-slope_angle" type="number" inputmode="numeric" min="0" max="90"></label>
         <label>Sky<select id="h-sky"><option value="">not noted</option><option>clear</option><option>few clouds</option><option>partly cloudy</option><option>mostly cloudy</option><option>overcast</option><option>obscured</option></select></label>
         <label>Wind<select id="h-wind"><option value="">not noted</option><option>calm</option><option>light</option><option>moderate</option><option>strong</option><option>extreme</option></select></label>
         <label class="wide">Notes<input id="h-notes" type="text" maxlength="200" autocomplete="off"></label>
@@ -346,7 +348,15 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
     </form>
     <div class="bout">
       <button class="btn" id="pit-print" type="button">Print the pit</button>
+      <button class="btn" id="file-save" type="button">Save as a file</button>
+      <button class="btn" id="file-open" type="button">Open a file</button>
+      <input id="file-pick" type="file" accept=".londopy" hidden>
       <button class="btn" id="pit-new" type="button" aria-live="polite">Start a new pit</button>
+    </div>
+    <p id="file-msg" role="status"></p>
+    <div class="bout" id="file-confirm" hidden>
+      <button class="btn" id="file-replace" type="button">Replace my pit</button>
+      <button class="btn" id="file-keep" type="button">Keep mine</button>
     </div>
   </section>
 
@@ -482,6 +492,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+const VERSION='0.6.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
 const ease=p=>p*p*(3-2*p);
@@ -848,7 +859,7 @@ $('b-fields').innerHTML=FORMS.ct[1]; updateBuilder();
 
 /* ---------- your pit: details, signs, log, profile, temperatures ---------- */
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const text=v=>typeof v==='string'?v:'';
+const text=v=>typeof v==='string'?v:Number.isFinite(v)?String(v):'';
 function saved(k){ try{ return JSON.parse(store.get(k)); }catch(e){ return null; } }
 // buttons that throw work away ask once: the first press arms them, a second press within a few seconds does it
 function twice(b,fn){
@@ -960,7 +971,7 @@ temp.set(cleanTemps(saved('temps')));
 
 const SIGN_LIST=[['recent','Recent avalanches on similar slopes'],['whumpf','Whumpfing or collapsing'],['cracks','Shooting cracks'],
   ['load','Heavy snowfall or rain'],['wind','Wind loading'],['warm','Rapid warming']];
-const HEAD=[['place','Place'],['date','Date'],['aspect','Aspect'],['elev','Elevation'],['angle','Slope angle'],['sky','Sky'],['wind','Wind'],['notes','Notes']];
+const HEAD=[['place','Place'],['date','Date'],['aspect','Aspect'],['elevation','Elevation'],['slope_angle','Slope angle'],['sky','Sky'],['wind','Wind'],['notes','Notes']];
 function cleanPit(v){
   const o=v&&typeof v==='object'?v:{}, p={signs:SIGN_LIST.map(s=>s[0]).filter(id=>Array.isArray(o.signs)&&o.signs.includes(id))};
   HEAD.forEach(h=>{ p[h[0]]=text(o[h[0]]).slice(0,200); });
@@ -1010,12 +1021,203 @@ twice($('log-clear'),()=>{ log=[]; renderLog(); $('b-add').focus(); });
 renderLog();
 // another tab of this page added or removed an entry
 window.addEventListener('storage',e=>{ if(e.key==='snow-pit-tests.log'){ log=cleanLog(saved('log')); renderLog(); } });
-twice($('pit-new'),()=>{ pit=cleanPit(null); log=[]; renderPit(); renderLog(); prof.set([]); temp.set([]); $('h-place').focus(); });
+twice($('pit-new'),()=>{ pit=cleanPit(null); log=[]; waiting=null; renderPit(); renderLog(); prof.set([]); temp.set([]); fileSay(''); $('h-place').focus(); });
+
+/* ---------- a pit as a .londopy file ---------- */
+// A .londopy file is a zip: londopy.toml first and stored, saying which app and what kind, then the payload, here pit.toml.
+class FileError extends Error{}
+const FILE_MAX=1<<20;
+const CRC=Array.from({length:256},(x,n)=>{ for(let k=0;k<8;k++) n=n&1?0xEDB88320^(n>>>1):n>>>1; return n>>>0; });
+const crc32=b=>{ let c=-1; for(const x of b) c=CRC[(c^x)&255]^(c>>>8); return (c^-1)>>>0; };
+function packed(len,fields){
+  const v=new DataView(new ArrayBuffer(len));
+  fields.forEach(([at,size,x])=>size===4?v.setUint32(at,x,true):v.setUint16(at,x,true));
+  return new Uint8Array(v.buffer);
+}
+function joined(parts){
+  const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0)); let at=0;
+  parts.forEach(p=>{ out.set(p,at); at+=p.length; });
+  return out;
+}
+// runs bytes through a compression or decompression stream, giving up once the output passes the cap
+async function pump(bytes,stream,cap){
+  const w=stream.writable.getWriter(), r=stream.readable.getReader(), parts=[]; let n=0;
+  w.write(bytes).catch(()=>{}); w.close().catch(()=>{});
+  for(;;){
+    const {done,value}=await r.read(); if(done) break;
+    n+=value.length; if(n>cap){ r.cancel().catch(()=>{}); throw new FileError('That file unpacks to more than this page will read.'); }
+    parts.push(value);
+  }
+  return joined(parts);
+}
+async function zip(files){
+  const enc=new TextEncoder(), d=new Date(), parts=[], dir=[]; let at=0;
+  const time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1, date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  for(const [i,[name,data]] of files.entries()){
+    const deflate=i>0&&!!window.CompressionStream, body=deflate?await pump(data,new CompressionStream('deflate-raw'),Infinity):data, n=enc.encode(name);
+    // the 26 bytes a local header and a central directory entry have in common; 0x800 says the name is UTF-8
+    const shared=packed(26,[[0,2,20],[2,2,0x800],[4,2,deflate?8:0],[6,2,time],[8,2,date],[10,4,crc32(data)],[14,4,body.length],[18,4,data.length],[22,2,n.length]]);
+    parts.push(packed(4,[[0,4,0x04034b50]]),shared,n,body);
+    dir.push(packed(6,[[0,4,0x02014b50],[4,2,20]]),shared,packed(14,[[10,4,at]]),n);
+    at+=30+n.length+body.length;
+  }
+  const size=dir.reduce((n,p)=>n+p.length,0);
+  return joined(parts.concat(dir,[packed(22,[[0,4,0x06054b50],[8,2,files.length],[10,2,files.length],[12,4,size],[16,4,at]])]));
+}
+function zipEntries(buf){
+  const v=new DataView(buf.buffer,buf.byteOffset,buf.length), out=[]; let end=buf.length-22;
+  while(end>=0&&v.getUint32(end,true)!==0x06054b50) end--;
+  if(end<0) throw new FileError('That is not a .londopy file.');
+  let p=v.getUint32(end+16,true);
+  for(let i=v.getUint16(end+10,true);i>0;i--){
+    if(v.getUint32(p,true)!==0x02014b50) throw new FileError('That file is damaged and could not be read.');
+    const n=v.getUint16(p+28,true), name=new TextDecoder().decode(buf.subarray(p+46,p+46+n));
+    if(/\.\.|^[\/\\]|^[a-z]:/i.test(name)) throw new FileError('That file has an entry with an unsafe name, so it was not opened.');
+    out.push({name,method:v.getUint16(p+10,true),crc:v.getUint32(p+16,true),packed:v.getUint32(p+20,true),size:v.getUint32(p+24,true),at:v.getUint32(p+42,true)});
+    p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return out;
+}
+// one entry at a time and never more than the cap, so a small file cannot unpack into a huge one
+async function zipRead(buf,e,cap){
+  if(e.size>cap||e.packed>cap) throw new FileError('That file unpacks to more than this page will read.');
+  const v=new DataView(buf.buffer,buf.byteOffset,buf.length), from=e.at+30+v.getUint16(e.at+26,true)+v.getUint16(e.at+28,true), raw=buf.subarray(from,from+e.packed);
+  if(e.method===8&&!window.DecompressionStream) throw new FileError('This browser cannot unpack that file. Try a newer browser.');
+  if(e.method!==0&&e.method!==8) throw new FileError('That file is packed in a way this page cannot read.');
+  const data=e.method?await pump(raw,new DecompressionStream('deflate-raw'),cap):raw;
+  if(data.length!==e.size||crc32(data)!==e.crc) throw new FileError('That file is damaged and could not be read.');
+  return new TextDecoder().decode(data);
+}
+
+// the part of TOML these files use: strings, numbers, true and false, lists of those, [tables] and [[lists of tables]]
+const tomlString=s=>'"'+s.replace(/[\\"]/g,'\\$&').replace(/[\u0000-\u001f\u007f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+'"';
+const tomlValue=v=>Array.isArray(v)?'['+v.map(tomlValue).join(', ')+']':typeof v==='string'?tomlString(v):String(v);
+const tomlLines=o=>Object.keys(o).map(k=>k+' = '+tomlValue(o[k])+'\n').join('');
+const tomlTables=(name,list)=>list.map(row=>'\n[['+name+']]\n'+tomlLines(row)).join('');
+function readTomlValue(s,fail){
+  const ESC={n:'\n',t:'\t',r:'\r','"':'"','\\':'\\'}; let p=0;
+  const space=()=>{ while(s[p]===' '||s[p]==='\t') p++; };
+  function one(){
+    space();
+    if(s[p]==='"'){
+      let out=''; p++;
+      while(p<s.length&&s[p]!=='"'){
+        if(s[p]!=='\\'){ out+=s[p++]; continue; }
+        const hex=s[p+1]==='u'&&/^[0-9a-f]{4}$/i.test(s.substr(p+2,4));
+        if(!hex&&!(s[p+1] in ESC)) fail();
+        out+=hex?String.fromCharCode(parseInt(s.substr(p+2,4),16)):ESC[s[p+1]]; p+=hex?6:2;
+      }
+      if(s[p++]!=='"') fail();
+      return out;
+    }
+    if(s[p]==="'"){ const end=s.indexOf("'",p+1); if(end<0) fail(); const out=s.slice(p+1,end); p=end+1; return out; }
+    if(s[p]==='['){
+      const list=[]; p++;
+      for(;;){ space(); if(s[p]===']'){ p++; return list; } list.push(one()); space(); if(s[p]===',') p++; else if(s[p]!==']') fail(); }
+    }
+    const m=/^(true|false|[+-]?\d+(\.\d+)?(e[+-]?\d+)?)(?![\w.])/i.exec(s.slice(p)); if(!m) fail();
+    p+=m[0].length;
+    return m[0]==='true'?true:m[0]==='false'?false:Number(m[0]);
+  }
+  const v=one(); space(); if(p<s.length&&s[p]!=='#') fail();
+  return v;
+}
+function readToml(src,file){
+  // no prototype, so a key named __proto__ is only a key
+  const root=Object.create(null); let at=root;
+  src.split(/\r?\n/).forEach((raw,i)=>{
+    const line=raw.trim(), fail=()=>{ throw new FileError('Line '+(i+1)+' of '+file+' in that file is not something this page can read.'); };
+    let m;
+    if(!line||line[0]==='#') return;
+    if((m=/^\[\[([\w-]+)\]\]$/.exec(line))){ if(m[1] in root&&!Array.isArray(root[m[1]])) fail(); at=Object.create(null); (root[m[1]]=root[m[1]]||[]).push(at); }
+    else if((m=/^\[([\w-]+)\]$/.exec(line))){ if(m[1] in root) fail(); at=root[m[1]]=Object.create(null); }
+    else if((m=/^([\w-]+)\s*=\s*(.+)$/.exec(line))){ if(m[1] in at) fail(); at[m[1]]=readTomlValue(m[2],fail); }
+    else fail();
+  });
+  return root;
+}
+
+const FILE_KEYS=HEAD.map(h=>h[0]);
+const isEmptyPit=()=>FILE_KEYS.every(k=>!pit[k])&&!pit.signs.length&&!log.length&&!readProfile()[0].length&&!readTemps()[0].length;
+const pitTitle=()=>(pit.place||'Snow pit')+(pit.date?' '+pit.date:'');
+function pitToml(){
+  const head={schema:1}; FILE_KEYS.forEach(k=>{ if(pit[k]) head[k]=pit[k]; });
+  if(pit.slope_angle) head.slope_angle=Number(pit.slope_angle);
+  head.signs=pit.signs;
+  const layers=readProfile()[0].map(l=>Object.assign({bottom:l.b,hardness:l.h},l.g&&{grain:l.g},l.s&&{size:l.s}));
+  return tomlLines(head)+tomlTables('layer',layers)+tomlTables('temperature',readTemps()[0].map(x=>({depth:x.d,temp:x.t})))+
+    tomlTables('result',log.map(e=>Object.assign({time:new Date(e.t).toISOString(),line:e.line},e.note&&{note:e.note})));
+}
+async function pitFile(){
+  const enc=new TextEncoder(), manifest={format:1,app:'snow-pit-tests',kind:'pit',title:pitTitle(),app_version:VERSION,
+    created:new Date().toISOString().replace(/\.\d+Z$/,'Z'),homepage:'https://londo.me/snow-pit-tests/'};
+  return zip([['londopy.toml',enc.encode(tomlLines(manifest))],['pit.toml',enc.encode(pitToml())]]);
+}
+const rowsOf=v=>Array.isArray(v)?v.filter(r=>r&&typeof r==='object'):[];
+// returns what the file holds, or throws a FileError that says what is wrong with it
+async function readPitFile(file){
+  if(file.size>FILE_MAX) throw new FileError('That file is over 1 MB, which is more than a pit needs. It was not opened.');
+  const buf=new Uint8Array(await file.arrayBuffer());
+  let entries, m, t;
+  try{
+    entries=zipEntries(buf);
+    if(!entries.length||entries[0].name!=='londopy.toml'||entries[0].method!==0) throw new FileError('That is not a .londopy file.');
+    m=readToml(await zipRead(buf,entries[0],FILE_MAX),'londopy.toml');
+    if(!(m.format<=1)) throw new FileError('That file uses a newer .londopy format than this page knows. Reload the page to get the latest version, then open it again.');
+    if(m.app!=='snow-pit-tests'){
+      const e=new FileError('That file belongs to '+(/^[a-z0-9-]{1,40}$/.test(m.app)?m.app:'another app')+', not to this page.');
+      if(/^https:\/\/[^\s"<>]+$/.test(m.homepage)) e.homepage=m.homepage;
+      throw e;
+    }
+    if(m.kind!=='pit') throw new FileError('That file holds something other than a pit, which this page cannot open.');
+    const payload=entries.find(e=>e.name==='pit.toml');
+    if(!payload) throw new FileError('That file has no pit in it.');
+    t=readToml(await zipRead(buf,payload,FILE_MAX),'pit.toml');
+    if(!(t.schema<=1)) throw new FileError('That pit was saved by a newer version of this page. Reload the page to get the latest version, then open it again.');
+  }catch(e){
+    // a truncated or scrambled archive fails in DataView or in the decompressor
+    if(e instanceof FileError) throw e;
+    throw new FileError('That file is damaged and could not be read.');
+  }
+  return {title:text(m.title).slice(0,80)||'the pit',pit:cleanPit(t),
+    layers:cleanLayers(rowsOf(t.layer).map(l=>({b:l.bottom,h:l.hardness,g:l.grain,s:l.size}))),
+    temps:cleanTemps(rowsOf(t.temperature).map(x=>({d:x.depth,t:x.temp}))),
+    log:cleanLog(rowsOf(t.result).map(r=>({t:Date.parse(r.time),line:r.line,note:r.note})))};
+}
+let waiting=null;
+function fileSay(msg,bad,link){
+  const el=$('file-msg'); el.textContent=msg; el.classList.toggle('bad',!!bad);
+  if(link){ const a=document.createElement('a'); a.href=link; a.rel='noopener'; a.textContent=link; el.append(' It came from ',a,'.'); }
+  $('file-confirm').hidden=!waiting;
+}
+function usePit(f){
+  waiting=null; pit=f.pit; log=f.log;
+  renderPit(); prof.set(f.layers); temp.set(f.temps); renderLog();
+  fileSay('Opened '+f.title+'.'); $('file-open').focus();
+}
+$('file-save').addEventListener('click',async()=>{
+  const a=document.createElement('a'), name=pitTitle().replace(/[\\\/:*?"<>|\u0000-\u001f]/g,' ').trim()+'.londopy';
+  a.href=URL.createObjectURL(new Blob([await pitFile()],{type:'application/octet-stream'})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  waiting=null; fileSay('Saved as '+name+'. It holds the details, signs, layers, temperatures and results on this page.');
+});
+$('file-open').addEventListener('click',()=>$('file-pick').click());
+$('file-pick').addEventListener('change',async e=>{
+  const file=e.target.files[0]; e.target.value=''; waiting=null;
+  if(!file) return;
+  let f;
+  try{ f=await readPitFile(file); }
+  catch(err){ if(!(err instanceof FileError)) throw err; fileSay(err.message,true,err.homepage); return; }
+  if(isEmptyPit()){ usePit(f); return; }
+  waiting=f; fileSay('Opening '+f.title+' replaces the pit on this page.'); $('file-replace').focus();
+});
+$('file-replace').addEventListener('click',()=>usePit(waiting));
+$('file-keep').addEventListener('click',()=>{ waiting=null; fileSay('Kept the pit on this page.'); $('file-open').focus(); });
 
 // the pit prints on its own sheet, in place of the field card
 function printPit(){
   const [layers]=readProfile(), [temps]=readTemps(), marks=resultMarks();
-  const head=HEAD.filter(h=>pit[h[0]]).map(h=>'<dt>'+h[1]+'</dt><dd>'+esc(pit[h[0]])+(h[0]==='angle'?' degrees':'')+'</dd>').join('');
+  const head=HEAD.filter(h=>pit[h[0]]).map(h=>'<dt>'+h[1]+'</dt><dd>'+esc(pit[h[0]])+(h[0]==='slope_angle'?' degrees':'')+'</dd>').join('');
   const seen=SIGN_LIST.filter(s=>pit.signs.includes(s[0])).map(s=>s[1].toLowerCase()).join(', ');
   $('pitsheet').innerHTML='<h1>Pit notes</h1>'+(pit.date?'':'<p>'+esc(new Date().toLocaleDateString([],{dateStyle:'long'}))+'</p>')+
     (head?'<dl>'+head+'</dl>':'')+

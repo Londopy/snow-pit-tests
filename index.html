@@ -15,14 +15,14 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Snow Pit Tests</title>
 <style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
 /* Layout: one 3D stage on top (the pit wall, seen from downslope), field-book notes underneath. */
 :root{
   --bg:#eef3f6; --panel:#ffffff; --ink:#14242f; --muted:#56697a; --line:#cfdbe4;
   --accent:#0f6e8c; --accent-ink:#ffffff; --weak:#c9551f; --warn-bg:#fbe6da; --warn-ink:#8a3410;
   --label-bg:rgba(255,255,255,.92);
-  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0f1a22; --panel:#17252f; --ink:#e6eef3; --muted:#9db0bf; --line:#2b3d4a;
@@ -37,13 +37,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 .wrap{max-width:920px;margin:0 auto;padding-block:20px 40px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   display:flex;flex-direction:column;gap:16px}
-.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);line-height:1.1;margin:4px 0 6px;text-wrap:balance}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
 .lead{margin:0;color:var(--muted);max-width:62ch}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab,.chip,.btn{font:500 13px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+  border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;transition:border-color .15s}
+.tab:hover,.chip:hover,.btn:hover{border-color:var(--accent)}
 .tab[aria-selected="true"],.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .tab:focus-visible,.chip:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -69,7 +69,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(24px,5vw,34px);lin
 .controls{display:flex;gap:8px;align-items:center}
 .controls input{flex:1;min-width:0;accent-color:var(--accent)}
 .variants{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.variants small{font:400 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.variants small{font-size:13px;color:var(--muted)}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
 .card h2{font:600 16px var(--display);margin:0 0 8px}
@@ -82,8 +82,8 @@ dd{margin:0;color:var(--muted)}
 .prow{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;font:400 11.5px var(--mono)}
 .pbar{height:22px;border-radius:4px;background:var(--line);display:flex;align-items:center;padding-left:6px;color:var(--ink);white-space:nowrap}
 .pbar.weak{background:var(--weak);color:#fff;height:10px;font-size:0}
-.limits{border-left:3px solid var(--weak);padding:4px 0 4px 14px;color:var(--muted);max-width:70ch}
-.limits strong{color:var(--ink)}
+.limits{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--weak);border-radius:14px;padding:14px 18px}
+.limits p{margin:0;max-width:75ch}
 code{font-family:var(--mono);font-size:.92em}
 a{color:var(--accent);text-underline-offset:.18em;text-decoration-thickness:1px}
 a:hover{text-decoration-thickness:2px}
@@ -107,7 +107,6 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 
 <div class="wrap">
   <header>
-    <p class="eyebrow">Field practice · snowpack tests</p>
     <h1>Snow pit tests, built step by step</h1>
     <p class="lead">Pick a test, watch it get built and loaded, then read how the result is recorded. The example snowpack is 120 cm deep with a thin weak layer 45 cm down, drawn in orange so you can follow it.</p>
   </header>
@@ -136,7 +135,7 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <section class="notes" id="notes"></section>
 
   <aside class="limits">
-    <strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.
+    <p><strong>What a pit can't tell you.</strong> One column is one point on one slope, and snow varies a lot over a few metres. Use these tests to look for reasons to back off, never as permission to ski something. The avalanche forecast, your terrain choice, and obvious signs (recent slides, whumpfing, shooting cracks, fresh wind loading, rapid warming) all outrank a clean test result.</p>
   </aside>
 
   <footer class="foot">
@@ -184,14 +183,14 @@ const LAYERS=[
   {y0:1.05,y1:H,   col:0xf5f9fc}
 ];
 const PROFILE=[ // top-down, for the notes
-  ['0–15','F · new snow',1,false],['15–45','1F · wind slab',3,false],['45–48','F · facets',1,true],
-  ['48–85','4F · rounded grains',2,false],['85–120','P · old melt-freeze',4,false]
+  ['0–15','F, new snow',1,false],['15–45','1F, wind slab',3,false],['45–48','F, facets',1,true],
+  ['48–85','4F, rounded grains',2,false],['85–120','P, old melt-freeze',4,false]
 ];
 
 /* ---------- notes ---------- */
 const profileHTML='<div class="prof">'+PROFILE.map(r=>
   '<div class="prow"><span>'+r[0]+' cm</span><span class="pbar'+(r[3]?' weak':'')+'" style="width:'+(18+r[2]*18)+'%">'+r[1]+'</span></div>'+
-  (r[3]?'<div class="prow"><span></span><span style="color:var(--weak)">'+r[1]+' — the weak layer</span></div>':'')).join('')+'</div>';
+  (r[3]?'<div class="prow"><span></span><span style="color:var(--weak)">'+r[1]+': the weak layer</span></div>':'')).join('')+'</div>';
 
 const NOTES={
 pit:[
@@ -370,8 +369,8 @@ function buildPit(g){
       sh.visible=t>.6&&t<6.2; sh.position.set(.5*Math.sin(t*1.4),H*(1-p)+.2+.09*Math.abs(Math.sin(t*5)),.6);},
     labels:[
       {p:[0,H+.08,0],text:'uphill wall: vertical, smooth, shaded',t0:6},
-      {p:[0,.05,1.25],text:'about 1.5 m wide · snow thrown downslope ↓',t0:6.4},
-      {p:[-1.3,.6,.02],text:'120 cm here · go to ~150 cm or the ground',t0:6.8},
+      {p:[0,.05,1.25],text:'about 1.5 m wide, snow thrown downslope',t0:6.4},
+      {p:[-1.3,.6,.02],text:'120 cm here, dig to about 150 cm or the ground',t0:6.8},
       {p:[1.2,WLM+.06,.02],text:'weak layer',cls:'weak',t0:6}],
     phases:[[0,'Start on a small, safe slope that matches the one you care about.'],[1,'Dig down and throw the snow downhill.'],
       [6,'Clean the uphill wall. That wall is where every test happens.']],
@@ -381,11 +380,11 @@ function buildPit(g){
 function buildHand(g){
   floor(g); g.add(layered(-1.5,1.5,-2,0));
   const defs=[ // top-down
-    {y:1.125,x:-.9,kind:'F', pen:.1, text:'F · fist — new snow'},
-    {y:.9,   x:-.45,kind:'1F',pen:.06,text:'1F · one finger — wind slab'},
-    {y:WLM,  x:0,   kind:'1F',pen:.13,text:'F · fist-soft — thin weak layer',cls:'weak'},
-    {y:.54,  x:.45, kind:'4F',pen:.08,text:'4F · four fingers — rounded grains'},
-    {y:.18,  x:.9,  kind:'P', pen:.05,text:'P · pencil — old melt-freeze'}];
+    {y:1.125,x:-.9,kind:'F', pen:.1, text:'F (fist): new snow'},
+    {y:.9,   x:-.45,kind:'1F',pen:.06,text:'1F (one finger): wind slab'},
+    {y:WLM,  x:0,   kind:'1F',pen:.13,text:'F (fist): thin weak layer',cls:'weak'},
+    {y:.54,  x:.45, kind:'4F',pen:.08,text:'4F (four fingers): rounded grains'},
+    {y:.18,  x:.9,  kind:'P', pen:.05,text:'P (pencil): old melt-freeze'}];
   const tools=defs.map(d=>{
     const t=new THREE.Group(); let m;
     if(d.kind==='F'){m=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),M.glove); m.position.z=.045; t.add(m);
@@ -455,11 +454,11 @@ function buildColumn(g,kind,v){ // kind: 'ct' | 'ect'
     labels:[
       {p:[0,H+.07,.02],text:ect?'90 cm across the slope':'30 cm across',t1:7},
       {p:[xr+.2,H+.07,-d/2],text:'30 cm upslope',t1:7},
-      {p:[xl-.4,WLM+.06,.02],text:'weak layer · 45 cm down',cls:'weak'},
+      {p:[xl-.4,WLM+.06,.02],text:'weak layer, 45 cm down',cls:'weak'},
       {p:[0,H+.5,-d],text:'cord looped behind two probes',t0:4.4,t1:7.2},
       {p:[bx,H+.55,-d/2],text:ect?'shovel on one end':'shovel flat on top',t0:7.1,t1:8.6}],
     phases,
-    hud(t){ if(pv) return ''; const n=tapState(t,T0,P,f).n; return n?('Tap '+n+' / 30 · '+stageName(n)):''; },
+    hud(t){ if(pv) return ''; const n=tapState(t,T0,P,f).n; return n?('Tap '+n+' / 30, '+stageName(n)):''; },
     badge(t){
       if(!ect) return t>tf+.2?{code:'CTM14 (SP)',text:'Moderate, sudden planar: it popped clean.',tone:'warn'}:null;
       if(v==='P') return t>tf+.2?{code:'ECTP12',text:'Started and crossed the whole column.',tone:'warn'}:null;
@@ -533,7 +532,7 @@ function renderVariants(step){
   variantsBox.textContent='';
   if(!step.variants){variantsBox.hidden=true;return;}
   variantsBox.hidden=false;
-  const s=document.createElement('small'); s.textContent='Result'; variantsBox.appendChild(s);
+  const s=document.createElement('small'); s.textContent='Result:'; variantsBox.appendChild(s);
   step.variants.forEach(vr=>{const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=vr[1];
     b.setAttribute('aria-pressed',vr[0]===variant?'true':'false');
     b.addEventListener('click',()=>load(stepIndex,vr[0])); variantsBox.appendChild(b);});

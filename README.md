@@ -6,7 +6,7 @@
 **Watch each snowpack stability test get built, loaded and recorded, one step at a time.**
 
 An interactive 3D walkthrough of the common snow pit tests, in a single static page.
-Open it at **https://londopy.github.io/snow-pit-tests/**.
+Open it at **https://londo.me/snow-pit-tests/**.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="The extended column test after tap 12, with the fracture across the whole column and the result ECTP12" width="720">

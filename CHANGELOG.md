@@ -7,6 +7,8 @@ All notable changes to Snow Pit Tests are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-09
+
 ### Fixed
 
 - The field card fits on one Letter page again. The warning-sign lines added in 0.7.0
@@ -147,7 +149,8 @@ All notable changes to Snow Pit Tests are listed here. The format follows
   propagation saw test (END, ARR, SF).
 - Notes for each test on how to build it, how to record the result and what it tells you.
 
-[Unreleased]: https://github.com/Londopy/snow-pit-tests/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Londopy/snow-pit-tests/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/Londopy/snow-pit-tests/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Londopy/snow-pit-tests/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Londopy/snow-pit-tests/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Londopy/snow-pit-tests/compare/v0.4.0...v0.5.0
